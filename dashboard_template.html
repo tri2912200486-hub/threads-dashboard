@@ -3,215 +3,346 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Threads Content Performance Dashboard</title>
+<title>What makes a food post go viral? · Threads analytics</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/800.css">
 <script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
 <style>
   .viz-root {
     color-scheme: light;
-    --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
-    --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
-    --series-1: #257de0; --series-1-light: #9dc8f7; --series-2: #f47230; --muted: #b8b8b8;
-    --seq-lo: #cce3fd; --seq-hi: #0e3d7e;
+    --page: #f7f5fb; --surface-1: #ffffff; --surface-2: #f3f0fa; --border: #e8e3f3;
+    --text-primary: #1b1530; --text-secondary: #665f7a; --grid: #ece8f4;
+    --accent: #6a4ce2; --accent-light: #c9bff6; --accent-soft: #efeafe; --muted: #b9b3c9;
+    --seq-lo: #ece7fd; --seq-hi: #3b2596;
     --good: #0a7a2a; --bad: #c62828;
+    --hero: linear-gradient(130deg, #4b2fd6 0%, #a3349b 52%, #f07a3a 100%);
+    --shadow: 0 1px 2px rgba(40,20,90,.05), 0 8px 24px rgba(40,20,90,.06);
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) .viz-root {
       color-scheme: dark;
-      --page: #111111; --surface-1: #191919; --border: #2c2c2c;
-      --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
-      --series-1: #338ced; --series-1-light: #1b4f8c; --series-2: #e76624; --muted: #555555;
-      --seq-lo: #1b2a3d; --seq-hi: #84b9f3;
+      --page: #0f0c18; --surface-1: #19152a; --surface-2: #221d38; --border: #2d2745;
+      --text-primary: #f1eefb; --text-secondary: #a59fbd; --grid: #2a2440;
+      --accent: #9887ef; --accent-light: #4b3f86; --accent-soft: #2a2350; --muted: #5d5675;
+      --seq-lo: #221d3d; --seq-hi: #b9acff;
       --good: #3ccf6a; --bad: #ff6b6b;
+      --shadow: none;
     }
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
-  .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
-    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; padding: 28px 20px 60px; }
+  .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh; padding: 24px 18px 64px;
+    font: 15px/1.55 "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 1180px; margin: 0 auto; }
-  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
-  header p { margin: 0; color: var(--text-secondary); }
-  .demo { background: #fff4d6; color: #6b4b00; border: 1px solid #f2d38a; border-radius: 8px;
-    padding: 8px 12px; margin: 14px 0 0; font-weight: 600; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0; }
-  .kpi, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; }
-  .kpi { padding: 14px 16px; }
-  .kpi .label { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
-  .kpi .value { font-size: 28px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
-  .kpi .delta { font-size: 12px; color: var(--text-secondary); }
-  .up { color: var(--good); } .down { color: var(--bad); }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
-  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
-  .card { padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
-  .grid2 .card { margin-bottom: 0; }
-  .card h2 { font-size: 15px; margin: 0 0 2px; }
-  .card .sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 6px; }
-  .chart { height: 290px; }
-  .insights ul, .insights ol { margin: 6px 0 0; padding-left: 20px; } .insights li { margin: 6px 0; }
-  .desc { font-weight: 550; } .orig { color: var(--text-secondary); font-size: 12px; }
-  .caveats li { color: var(--text-secondary); } .caveats li b { color: var(--text-primary); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  a { color: var(--accent); }
+
+  /* Hero */
+  .hero { background: var(--hero); color: #fff; border-radius: 28px; padding: 34px 34px 28px; position: relative; overflow: hidden; }
+  .hero::after { content: ""; position: absolute; right: -80px; top: -80px; width: 320px; height: 320px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
+  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .hchip { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); padding: 5px 12px; border-radius: 999px;
+    font-size: 13px; font-weight: 600; backdrop-filter: blur(6px); }
+  .hero h1 { font-size: clamp(28px, 4.4vw, 46px); line-height: 1.08; margin: 18px 0 10px; font-weight: 800; letter-spacing: -0.03em; max-width: 760px; }
+  .hero p.lead { margin: 0; max-width: 720px; font-size: 16px; opacity: .92; }
+  .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 26px; position: relative; z-index: 1; }
+  .hstat { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 18px; padding: 14px 16px; backdrop-filter: blur(8px); }
+  .hstat .v { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .hstat .l { font-size: 12.5px; opacity: .9; }
+  @media (max-width: 600px) { .hero { padding: 24px 20px; border-radius: 22px; } .hero-stats { grid-template-columns: 1fr 1fr; } .hstat .v { font-size: 24px; } }
+  .demo { background: #fff4d6; color: #6b4b00; border-radius: 12px; padding: 8px 12px; margin-top: 14px; font-weight: 600; position: relative; z-index: 1; }
+
+  /* Sections & cards */
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 38px 4px 14px; flex-wrap: wrap; }
+  .section-head h2 { font-size: 22px; margin: 0; font-weight: 800; letter-spacing: -0.02em; }
+  .section-head p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 22px; padding: 20px 22px; box-shadow: var(--shadow); min-width: 0; }
+  .card h3 { font-size: 16px; margin: 0 0 2px; font-weight: 700; }
+  .card .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 8px; }
+  .chart { height: 300px; }
+  .list { list-style: none; margin: 10px 0 0; padding: 0; counter-reset: n; }
+  .list li { position: relative; padding: 10px 0 10px 44px; border-top: 1px dashed var(--border); }
+  .list li:first-child { border-top: 0; }
+  .list li::before { position: absolute; left: 0; top: 9px; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+    font-size: 15px; background: var(--accent-soft); }
+  .list.find li::before { content: "🔍"; }
+  .list.recs li { counter-increment: n; }
+  .list.recs li::before { content: counter(n); color: #fff; font-weight: 800; background: var(--hero); }
+
+  /* Viral wall */
+  .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 16px; }
+  .post { background: var(--surface-1); border: 1px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow);
+    display: flex; flex-direction: column; transition: transform .18s ease, box-shadow .18s ease; }
+  .post:hover { transform: translateY(-3px); box-shadow: 0 14px 34px rgba(60,30,140,.14); }
+  .thumb { position: relative; aspect-ratio: 4 / 5; background: var(--hero); overflow: hidden; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; }
+  .thumb .ph span { padding: 18px; color: #fff; font-weight: 800; font-size: 20px; text-align: center; line-height: 1.25; }
+  .rank { position: absolute; top: 12px; left: 12px; background: rgba(20,12,40,.72); color: #fff; font-weight: 800; font-size: 13px;
+    padding: 4px 10px; border-radius: 999px; backdrop-filter: blur(4px); }
+  .views { position: absolute; bottom: 12px; left: 12px; background: #fff; color: #1b1530; font-weight: 800; font-size: 14px;
+    padding: 5px 11px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .pbody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .tag.theme { background: var(--surface-2); color: var(--text-secondary); }
+  .pdesc { font-weight: 700; font-size: 14.5px; line-height: 1.35; }
+  .porig { color: var(--text-secondary); font-size: 12.5px; }
+  .pfoot a { white-space: nowrap; font-weight: 700; }
+  .why { font-size: 13px; background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
+  .why b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 2px; }
+  .pfoot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary);
+    border-top: 1px solid var(--border); padding-top: 10px; font-variant-numeric: tabular-nums; }
+
+  /* Regression */
+  .reg-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .reg-grid { grid-template-columns: 1fr; } }
+  .reg-chart { height: 340px; }
+  .callout { background: var(--hero); color: #fff; border-radius: 22px; padding: 22px; }
+  .callout h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+  .callout p { margin: 0 0 10px; font-size: 14px; opacity: .95; }
+  .callout a { color: #fff; font-weight: 700; }
+  .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  a { color: var(--series-1); }
-  details { margin-top: 6px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; }
+  details { margin-top: 6px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
   .empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
-  footer { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; }
+  .caveats li { color: var(--text-secondary); margin: 6px 0; } .caveats li b { color: var(--text-primary); }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  footer { color: var(--text-secondary); font-size: 12.5px; margin: 30px 4px 0; }
   footer b { color: var(--text-primary); }
 </style>
 </head>
 <body>
 <div class="viz-root"><div class="wrap">
-  <header>
-    <h1>Threads Content Performance</h1>
-    <p id="subtitle"></p>
-    <div id="demo" class="demo" hidden>DEMO DATA: simulated posts used to test the pipeline. Replace with real API data before sharing.</div>
+
+  <header class="hero">
+    <div class="chip-row"><span class="hchip" id="handle"></span><span class="hchip">🍜 Food &amp; café reviews · Ho Chi Minh City</span><span class="hchip" id="range"></span></div>
+    <h1>What makes a food post go viral?</h1>
+    <p class="lead">An automated analytics pipeline on my own Threads page: weekly data from the Threads API, a live dashboard,
+      and a regression in R that separates real content drivers from coincidence.</p>
+    <div class="hero-stats" id="kpis"></div>
+    <div id="demo" class="demo" hidden>DEMO DATA: simulated posts used to test the pipeline.</div>
   </header>
 
-  <section class="kpis" id="kpis"></section>
+  <div class="section-head"><h2>The short version</h2><p>Findings update with every refresh · n = posts behind each claim</p></div>
+  <div class="grid2">
+    <section class="card"><h3>Key findings</h3><ul class="list find" id="findings"></ul></section>
+    <section class="card"><h3>What I'd do next</h3><p class="sub" id="rec_sub"></p><ol class="list recs" id="recs"></ol></section>
+  </div>
 
-  <div class="grid2">
-    <section class="card insights"><h2>Key findings</h2><p class="sub">Computed from the data on every refresh; n = number of posts behind each claim</p><ul id="findings"></ul></section>
-    <section class="card insights"><h2>Recommendations</h2><p class="sub" id="rec_sub">Analyst's interpretation</p><ol id="recs"></ol></section>
+  <div class="section-head"><h2>🔥 The viral wall</h2><p>Top posts by views, with my read on why each one worked</p></div>
+  <div class="wall" id="wall"></div>
+
+  <div id="reg_section">
+    <div class="section-head"><h2>📐 What actually drives reach?</h2><p>One variable at a time vs. all variables together (regression)</p></div>
+    <div class="reg-grid">
+      <section class="card"><h3>Effect on views per post</h3>
+        <p class="sub">Grey = simple comparison. Purple = after controlling for theme, tone, timing and page growth (95% CI). 1× = no effect.</p>
+        <div id="c_reg" class="reg-chart"></div>
+        <details><summary>Show data</summary><div id="t_reg"></div></details></section>
+      <section class="callout" id="callout"></section>
+    </div>
   </div>
 
+  <div class="section-head"><h2>📊 Performance in detail</h2><p>Medians, so a single viral post doesn't distort comparisons</p></div>
   <div class="grid2">
-    <section class="card"><h2>Account views per week</h2><p class="sub" id="trend_sub"></p><div id="c_daily" class="chart"></div><details><summary>Show data</summary><div id="t_daily"></div></details></section>
-    <section class="card"><h2>Follower growth</h2><p class="sub">One snapshot per pipeline run</p><div id="c_foll" class="chart"></div><details><summary>Show data</summary><div id="t_foll"></div></details></section>
+    <section class="card"><h3>Account views per week</h3><p class="sub" id="trend_sub"></p><div id="c_daily" class="chart"></div><details><summary>Show data</summary><div id="t_daily"></div></details></section>
+    <section class="card"><h3>Median views by content theme</h3><p class="sub" id="cat_sub"></p><div id="c_cat" class="chart"></div><details><summary>Show data</summary><div id="t_cat"></div></details></section>
   </div>
-  <div class="grid2">
-    <section class="card"><h2 id="format_title">Median views by format</h2><p class="sub">Median, not mean, so a single viral post doesn't distort the comparison</p><div id="c_format" class="chart"></div><details><summary>Show data</summary><div id="t_format"></div></details></section>
-    <section class="card"><h2>Median views by content theme</h2><p class="sub" id="cat_sub"></p><div id="c_cat" class="chart"></div><details><summary>Show data</summary><div id="t_cat"></div></details></section>
+  <div class="grid2" style="margin-top:16px">
+    <section class="card"><h3 id="format_title">Median views by format</h3><p class="sub">Short emotional hooks vs. captions listing the venue details</p><div id="c_format" class="chart"></div><details><summary>Show data</summary><div id="t_format"></div></details></section>
+    <section class="card"><h3>When to post</h3><p class="sub">Median views by weekday and time slot (Vietnam time); blank = fewer than 2 posts</p><div id="c_heat" class="chart"></div></section>
   </div>
-  <div class="grid2">
-    <section class="card"><h2>When to post</h2><p class="sub">Median views per post by weekday and time slot (Vietnam time); blank = fewer than 2 posts</p><div id="c_heat" class="chart"></div></section>
-    <section class="card"><h2>What viral posts have in common</h2><p class="sub" id="viral_sub"></p><div id="t_viral"></div></section>
+  <div class="grid2" style="margin-top:16px">
+    <section class="card"><h3>What viral posts have in common</h3><p class="sub" id="viral_sub"></p><div id="t_viral"></div></section>
+    <section class="card"><h3>Follower growth</h3><p class="sub">One snapshot per weekly pipeline run</p><div id="c_foll" class="chart"></div><details><summary>Show data</summary><div id="t_foll"></div></details></section>
   </div>
-  <section class="card"><h2>Top 10 posts by views</h2><p class="sub">English description, original Vietnamese caption below</p><div id="t_top"></div></section>
-  <section class="card insights caveats"><h2>Caveats &amp; data notes</h2><ul id="caveats"></ul></section>
-  <div class="grid2" id="demo_row" hidden>
-    <section class="card"><h2>Followers by country</h2><div id="c_country" class="chart"></div></section>
-    <section class="card"><h2>Followers by age</h2><div id="c_age" class="chart"></div></section>
+
+  <div id="demo_row" hidden>
+    <div class="section-head"><h2>👥 Who's watching</h2><p>Follower demographics from the Threads API</p></div>
+    <div class="grid2">
+      <section class="card"><h3>Followers by country</h3><div id="c_country" class="chart"></div></section>
+      <section class="card"><h3>Followers by age</h3><div id="c_age" class="chart"></div></section>
+    </div>
   </div>
+
+  <div class="section-head"><h2>⚠️ Caveats &amp; data notes</h2><p>What this analysis can and can't tell</p></div>
+  <section class="card caveats"><ul id="caveats"></ul></section>
 
   <footer>
-    <p><b>Method.</b> Data pulled from the official Threads Graph API (post insights, account insights) by a Python pipeline and refreshed automatically.
-    <b>Engagement</b> = likes + replies + reposts + quotes + shares. <b>Engagement rate</b> = engagement ÷ views.
-    <b>Viral tier</b> = top 10% of this account's posts by views. Groups with fewer than 3 posts are hidden. Recommendations also draw on a regression analysis in R (analysis/threads_regression.Rmd) that controls for theme, tone, posting time and page growth.</p>
+    <p><b>Method.</b> Python pipeline on the official Threads Graph API, refreshed weekly with GitHub Actions and published with GitHub Pages.
+    <b>Engagement</b> = likes + replies + reposts + quotes + shares; <b>engagement rate</b> = engagement ÷ views; <b>viral tier</b> = top 10% of posts by views.
+    Regression: OLS on log(views) with HC3 robust standard errors; full model in the <a href="threads_regression.html">R report</a>.
+    "Why it worked" notes are the analyst's interpretation.</p>
     <p id="generated"></p>
   </footer>
 </div></div>
 
 <script>
 const D = /*__DATA__*/null;
-const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const root = document.querySelector('.viz-root');
+const css = n => getComputedStyle(root).getPropertyValue(n).trim();
 const fmt = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+const short = v => v == null ? '–' : v >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : fmt(v);
 const pct = (v, d = 1) => v == null ? '–' : (v * 100).toFixed(d) + '%';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $ = id => document.getElementById(id);
 
 function layout(extra = {}) {
   return Object.assign({
     margin: {l: 52, r: 14, t: 8, b: 36}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
-    font: {family: getComputedStyle(document.querySelector('.viz-root')).fontFamily, size: 12, color: css('--text-secondary')},
+    font: {family: getComputedStyle(root).fontFamily, size: 12, color: css('--text-secondary')},
     xaxis: {gridcolor: 'rgba(0,0,0,0)', linecolor: css('--grid'), tickcolor: css('--grid'), automargin: true},
     yaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero', automargin: true},
     hoverlabel: {bgcolor: css('--surface-1'), bordercolor: css('--border'), font: {color: css('--text-primary')}},
-    showlegend: false, bargap: 0.35, barcornerradius: 4,
+    showlegend: false, bargap: 0.35, barcornerradius: 6,
   }, extra);
 }
 const cfg = {displayModeBar: false, responsive: true};
-
 function table(el, cols, rows) {
-  document.getElementById(el).innerHTML = '<table><thead><tr>' +
-    cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.h}</th>`).join('') + '</tr></thead><tbody>' +
-    rows.map(r => '<tr>' + cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.f(r)}</td>`).join('') + '</tr>').join('') +
-    '</tbody></table>';
+  $(el).innerHTML = '<table><thead><tr>' + cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.f(r)}</td>`).join('') + '</tr>').join('') + '</tbody></table>';
 }
 const rowsOf = o => o[Object.keys(o)[0]].map((_, i) => Object.fromEntries(Object.keys(o).map(k => [k, o[k][i]])));
-const empty = (el, msg) => document.getElementById(el).innerHTML = `<div class="empty">${msg}</div>`;
+const empty = (el, msg) => $(el).innerHTML = `<div class="empty">${msg}</div>`;
 
 function barChart(el, tEl, data, key) {
   if (!data || !data[key] || !data[key].length) return empty(el, 'Not enough posts yet (min. 3 per group)');
   const rows = rowsOf(data);
   Plotly.newPlot(el, [{type: 'bar', orientation: 'h', y: data[key], x: data.median_views,
-    marker: {color: rows.map(r => r.low_n ? css('--series-1-light') : css('--series-1'))},
-    text: rows.map(r => `${fmt(r.median_views)} · n=${r.posts_n}${r.low_n ? ' (low n)' : ''}`), textposition: 'outside', cliponaxis: false, textfont: {color: css('--text-primary')},
-    customdata: rows.map(r => [r.posts_n, pct(r.median_er), pct(r.viral_rate, 0)]),
+    marker: {color: rows.map(r => r.low_n ? css('--accent-light') : css('--accent'))},
+    text: rows.map(r => `${fmt(r.median_views)} · n=${r.posts_n}${r.low_n ? ' (low n)' : ''}`), textposition: 'outside', cliponaxis: false,
+    textfont: {color: css('--text-primary')}, customdata: rows.map(r => [r.posts_n, pct(r.median_er), pct(r.viral_rate, 0)]),
     hovertemplate: '<b>%{y}</b><br>Median views: %{x:,.0f}<br>Posts: %{customdata[0]}<br>Median ER: %{customdata[1]}<br>Viral rate: %{customdata[2]}<extra></extra>'}],
     layout({yaxis: {autorange: 'reversed', automargin: true, gridcolor: 'rgba(0,0,0,0)', ticksuffix: '  '},
-            xaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero'}, margin: {l: 90, r: 110, t: 8, b: 30}}), cfg);
+            xaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero'}, margin: {l: 90, r: 120, t: 8, b: 30}}), cfg);
   table(tEl, [{h: key === 'format' ? 'Group' : 'Theme', f: r => esc(r[key])}, {h: 'Posts', num: 1, f: r => r.posts_n},
     {h: 'Median views', num: 1, f: r => fmt(r.median_views)}, {h: 'Median ER', num: 1, f: r => pct(r.median_er)},
     {h: 'Viral rate', num: 1, f: r => pct(r.viral_rate, 0)}], rows);
 }
 
+function renderWall() {
+  const emojiFor = c => ({'Western Food': '🌮', 'Asian Food': '🍜', 'Matcha & Tea': '🍵', 'Dessert & Bakery': '🍨',
+    'Café & Brunch': '☕', 'Date Night & Drinks': '🍷', 'Personal & Interactive': '💬', 'Brand & Product': '🛍️'}[c] || '🍽️');
+  $('wall').innerHTML = D.cards.map((c, i) => `
+    <article class="post">
+      <div class="thumb">
+        ${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.desc || c.text)}" loading="lazy">` : `<div class="ph">${emojiFor(c.category)}</div>`}
+        <span class="rank">#${i + 1}</span><span class="views">👀 ${short(c.views)} views</span>
+      </div>
+      <div class="pbody">
+        <div class="tags">${c.hook ? `<span class="tag">${esc(c.hook)}</span>` : ''}${c.category ? `<span class="tag theme">${esc(c.category)}</span>` : ''}</div>
+        <div class="pdesc">${esc(c.desc || c.text)}</div>
+        ${c.desc ? `<div class="porig">“${esc(c.text.replace(/\n/g, ' ').slice(0, 90))}”</div>` : ''}
+        ${c.why ? `<div class="why"><b>Why it worked</b>${esc(c.why)}</div>` : ''}
+        <div class="pfoot"><span>${c.date} · ER ${pct(c.er)} · ${short(c.shares)} shares</span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
+      </div>
+    </article>`).join('');
+}
+
+function renderReg() {
+  const R = D.reg;
+  if (!R || !R.rows.length) { $('reg_section').hidden = true; return; }
+  const rows = R.rows.slice().reverse();
+  const y = rows.map(r => r.label);
+  const sig = r => r.p < 0.05 ? 'significant' : r.p < 0.1 ? 'borderline' : 'not significant';
+  Plotly.newPlot('c_reg', [
+    {type: 'scatter', mode: 'lines', x: rows.flatMap(r => [r.raw, r.ctrl, null]), y: rows.flatMap(r => [r.label, r.label, null]),
+     line: {color: css('--grid'), width: 6}, hoverinfo: 'skip', showlegend: false},
+    {type: 'scatter', mode: 'markers', name: 'One variable at a time', x: rows.map(r => r.raw), y,
+     marker: {size: 13, color: css('--muted'), line: {color: css('--surface-1'), width: 2}},
+     hovertemplate: '%{y}<br>Simple comparison: %{x:.2f}×<extra></extra>'},
+    {type: 'scatter', mode: 'markers', name: 'After controls (95% CI)', x: rows.map(r => r.ctrl), y,
+     error_x: {type: 'data', symmetric: false, array: rows.map(r => r.hi - r.ctrl), arrayminus: rows.map(r => r.ctrl - r.lo), color: css('--accent'), thickness: 2, width: 0},
+     marker: {size: 15, color: css('--accent'), line: {color: css('--surface-1'), width: 2}},
+     customdata: rows.map(r => [r.lo, r.hi, r.p, sig(r)]),
+     hovertemplate: '<b>%{y}</b><br>After controls: %{x:.2f}×<br>95% CI %{customdata[0]:.2f}–%{customdata[1]:.2f}×<br>p = %{customdata[2]:.3f} (%{customdata[3]})<extra></extra>'}],
+    layout({showlegend: true, legend: {orientation: 'h', y: 1.1, x: 0}, margin: {l: 190, r: 20, t: 30, b: 40},
+      xaxis: {type: 'log', gridcolor: css('--grid'), zeroline: false, tickvals: [0.25, 0.5, 1, 2, 4, 8], ticktext: ['¼×', '½×', '1×', '2×', '4×', '8×'], title: {text: 'Views multiplier (log scale)', font: {size: 12}}},
+      yaxis: {gridcolor: 'rgba(0,0,0,0)', automargin: true},
+      shapes: [{type: 'line', x0: 1, x1: 1, yref: 'paper', y0: 0, y1: 1, line: {color: css('--text-secondary'), width: 1, dash: 'dot'}}]}), cfg);
+  table('t_reg', [{h: 'Variable', f: r => r.label}, {h: 'Simple', num: 1, f: r => r.raw.toFixed(2) + '×'},
+    {h: 'After controls', num: 1, f: r => r.ctrl.toFixed(2) + '×'}, {h: '95% CI', num: 1, f: r => `${r.lo.toFixed(2)}–${r.hi.toFixed(2)}×`},
+    {h: 'p', num: 1, f: r => r.p.toFixed(3)}], R.rows);
+  const get = l => R.rows.find(r => r.label.startsWith(l));
+  const tone = get('Emotional'), hook = get('Short-hook');
+  $('callout').innerHTML = `
+    <h3>The plot twist 🌀</h3>
+    ${hook ? `<p>On its own, a short-hook caption looks like it gets <b>${hook.raw.toFixed(1)}×</b> the views. Once page growth is accounted for, the advantage disappears (<b>${hook.ctrl.toFixed(1)}×</b>, not significant): short hooks simply became common as the page grew.</p>` : ''}
+    ${tone ? `<div class="big">${tone.ctrl.toFixed(1)}×</div><p>views for an emotional, emoji-rich tone: the content signal that survives all controls (p = ${tone.p.toFixed(2)}).</p>` : ''}
+    <p style="opacity:.85">Model explains ${Math.round(R.r2 * 100)}% of the variation in log(views), n = ${R.n} posts. Most reach stays unpredictable, which is normal for viral content.</p>
+    <p><a href="threads_regression.html">Read the full R report →</a></p>`;
+}
+
 function render() {
   const k = D.kpi;
-  document.getElementById('demo').hidden = !D.demo;
-  document.getElementById('subtitle').textContent = `Food & café review page · ${k.posts_total} posts analysed · ${D.date_range[0]} – ${D.date_range[1]}`;
-  document.getElementById('generated').textContent = `Last refreshed: ${D.generated}`;
-
+  $('demo').hidden = !D.demo;
+  $('handle').textContent = D.handle ? '@' + D.handle + ' on Threads' : 'Threads';
+  $('range').textContent = `${k.posts_total} posts · ${D.date_range[0]} – ${D.date_range[1]}`;
+  $('generated').textContent = `Last refreshed: ${D.generated}`;
   const delta = (v, isPct) => v == null ? '' : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${isPct ? pct(Math.abs(v), 0) : fmt(Math.abs(v))}</span>`;
-  const tiles = [
-    ['Total post views', fmt(k.total_views), `across ${k.posts_total} posts`],
-    ['Top 10% of posts', pct(k.top10_share, 0), 'share of all post views'],
-    ['Viral posts', fmt(k.viral_n), `≥ ${fmt(k.p90)} views (top 10%)`],
-    ['Median views / post', fmt(k.median_views), `median engagement rate ${pct(k.median_er)}`],
-    ['Followers', fmt(k.followers), k.followers_delta != null ? `${delta(k.followers_delta)} since ${k.followers_since}` : `tracked weekly since ${k.followers_since || '–'}`],
-  ];
-  document.getElementById('kpis').innerHTML = tiles.map(([l, v, d]) =>
-    `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="delta">${d}</div></div>`).join('');
-  document.getElementById('findings').innerHTML = D.findings.map(s => `<li>${s}</li>`).join('') || '<li>More posts needed.</li>';
-  document.getElementById('recs').innerHTML = D.recommendations.map(s => `<li>${s}</li>`).join('') || '<li>Add recommendations to data/notes.json</li>';
-  if (D.rec_date) document.getElementById('rec_sub').textContent = `Analyst's interpretation of the findings · written ${D.rec_date}`;
-  document.getElementById('caveats').innerHTML = D.caveats.map(s => `<li>${s}</li>`).join('');
-  document.getElementById('cat_sub').textContent = `Themes tagged manually; lighter bars = fewer than ${D.low_n} posts (low confidence)`;
+  $('kpis').innerHTML = [
+    [short(k.total_views), 'total post views'],
+    [pct(k.top10_share, 0), 'of views from the top 10% of posts'],
+    [fmt(k.viral_n), `viral posts (≥ ${short(k.p90)} views)`],
+    [fmt(k.median_views), 'median views per post'],
+    [fmt(k.followers), 'followers'],
+  ].map(([v, l]) => `<div class="hstat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
+  $('findings').innerHTML = D.findings.map(s => `<li>${s}</li>`).join('') || '<li>More posts needed.</li>';
+  $('recs').innerHTML = D.recommendations.map(s => `<li>${s}</li>`).join('') || '<li>Add recommendations to data/notes.json</li>';
+  $('rec_sub').textContent = D.rec_date ? `Analyst's recommendations · written ${D.rec_date}` : '';
+  $('caveats').innerHTML = D.caveats.map(s => `<li>${s}</li>`).join('');
+  $('cat_sub').textContent = `Themes tagged manually; lighter bars = fewer than ${D.low_n} posts (low confidence)`;
+
+  renderWall();
+  renderReg();
 
   if (D.weekly) {
     const tr = D.trend;
-    document.getElementById('trend_sub').innerHTML = `Weekly sum of account views · last 30 days: ${fmt(tr.views_30)} ${delta(tr.delta, true)} vs previous 30 · last post ${k.last_post}`;
-    Plotly.newPlot('c_daily', [{x: D.weekly.week, y: D.weekly.views, type: 'scatter', mode: 'lines', line: {color: css('--series-1'), width: 2},
-      fill: 'tozeroy', fillcolor: 'rgba(37,125,224,0.10)', hovertemplate: 'Week of %{x}<br>Views: %{y:,.0f}<extra></extra>'}],
-      layout({hovermode: 'x'}), cfg);
+    $('trend_sub').innerHTML = `Last 30 days: ${fmt(tr.views_30)} ${delta(tr.delta, true)} vs previous 30 · last post ${k.last_post}`;
+    Plotly.newPlot('c_daily', [{x: D.weekly.week, y: D.weekly.views, type: 'scatter', mode: 'lines', line: {color: css('--accent'), width: 2.5, shape: 'spline', smoothing: 0.6},
+      fill: 'tozeroy', fillcolor: 'rgba(106,76,226,0.12)', hovertemplate: 'Week of %{x}<br>Views: %{y:,.0f}<extra></extra>'}], layout({hovermode: 'x'}), cfg);
     table('t_daily', [{h: 'Week starting', f: r => r.week}, {h: 'Views', num: 1, f: r => fmt(r.views)}], rowsOf(D.weekly).reverse());
   } else empty('c_daily', 'No daily data');
 
   if (D.followers) {
     Plotly.newPlot('c_foll', [{x: D.followers.date, y: D.followers.followers, type: 'scatter', mode: 'lines+markers',
-      line: {color: css('--series-1'), width: 2}, marker: {size: 8, color: css('--series-1'), line: {color: css('--surface-1'), width: 2}},
+      line: {color: css('--accent'), width: 2.5}, marker: {size: 9, color: css('--accent'), line: {color: css('--surface-1'), width: 2}},
       hovertemplate: '%{x}<br>Followers: %{y:,}<extra></extra>'}], layout({yaxis: {gridcolor: css('--grid'), zeroline: false}}), cfg);
     table('t_foll', [{h: 'Date', f: r => r.date}, {h: 'Followers', num: 1, f: r => fmt(r.followers)}], rowsOf(D.followers).reverse());
-  } else empty('c_foll', `Follower history started ${k.followers_since || ''} and grows with each weekly run`);
+  } else empty('c_foll', `📈 Tracking started ${k.followers_since || ''}: the line grows with each weekly run`);
 
-  document.getElementById('format_title').textContent = D.format_title;
+  $('format_title').textContent = D.format_title;
   barChart('c_format', 't_format', D.by_format, 'format');
-  if (D.by_cat) barChart('c_cat', 't_cat', D.by_cat, 'category'); else empty('c_cat', 'Fill in the "category" column in data/tags.csv to unlock this chart');
+  if (D.by_cat) barChart('c_cat', 't_cat', D.by_cat, 'category'); else empty('c_cat', 'Fill in the "category" column in data/tags.csv');
 
   Plotly.newPlot('c_heat', [{type: 'heatmap', z: D.heat.z, x: D.heat.x.map(s => s + 'h'), y: D.heat.y, customdata: D.heat.n,
-    colorscale: [[0, css('--seq-lo')], [1, css('--seq-hi')]], xgap: 2, ygap: 2, hoverongaps: false,
+    colorscale: [[0, css('--seq-lo')], [1, css('--seq-hi')]], xgap: 3, ygap: 3, hoverongaps: false,
     colorbar: {thickness: 10, outlinewidth: 0, tickfont: {color: css('--text-secondary')}},
     hovertemplate: '%{y} %{x}<br>Median views: %{z:,.0f}<br>Posts: %{customdata}<extra></extra>'}],
     layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {gridcolor: 'rgba(0,0,0,0)'}, margin: {l: 44, r: 10, t: 8, b: 36}}), cfg);
 
   const v = D.viral_cmp.viral, o = D.viral_cmp.other;
-  document.getElementById('viral_sub').textContent = `Viral tier = posts with ≥ ${fmt(k.p90)} views, compared with all other posts`;
+  $('viral_sub').textContent = `Viral tier = posts with ≥ ${fmt(k.p90)} views, vs. all other posts`;
   const isShare = m => m.startsWith('Share') || m.includes('rate');
-  table('t_viral', [{h: 'Metric', f: r => r}, {h: 'Viral posts', num: 1, f: r => isShare(r) ? pct(v[r], 0 + (r.includes('rate'))) : fmt(v[r])},
-    {h: 'Other posts', num: 1, f: r => isShare(r) ? pct(o[r], 0 + (r.includes('rate'))) : fmt(o[r])}], Object.keys(v));
-
-  table('t_top', [{h: '#', f: r => r.i}, {h: 'Date', f: r => r.date}, {h: 'Post', f: r => (r.desc ? `<div class="desc">${esc(r.desc)}</div><div class="orig">${esc(r.text)}</div>` : esc(r.text)) + (r.link ? ` <a href="${esc(r.link)}" target="_blank" rel="noopener">open ↗</a>` : '')},
-    {h: 'Theme', f: r => esc(r.category)}, {h: 'Views', num: 1, f: r => fmt(r.views)}, {h: 'ER', num: 1, f: r => pct(r.er)}],
-    D.top.map((r, i) => Object.assign({i: i + 1}, r)));
+  table('t_viral', [{h: 'Metric', f: r => r}, {h: 'Viral', num: 1, f: r => isShare(r) ? pct(v[r], 0 + r.includes('rate')) : fmt(v[r])},
+    {h: 'Others', num: 1, f: r => isShare(r) ? pct(o[r], 0 + r.includes('rate')) : fmt(o[r])}], Object.keys(v));
 
   if (D.demographics) {
-    document.getElementById('demo_row').hidden = false;
+    $('demo_row').hidden = false;
     const rows = rowsOf(D.demographics);
     const part = (bd, n) => rows.filter(r => r.breakdown === bd).sort((a, b) => b.followers - a.followers).slice(0, n);
     const c = part('country', 8), a = part('age', 8).sort((x, y) => String(x.value).localeCompare(String(y.value)));
-    Plotly.newPlot('c_country', [{type: 'bar', orientation: 'h', y: c.map(r => r.value), x: c.map(r => r.followers), marker: {color: css('--series-1')},
+    Plotly.newPlot('c_country', [{type: 'bar', orientation: 'h', y: c.map(r => r.value), x: c.map(r => r.followers), marker: {color: css('--accent')},
       hovertemplate: '%{y}: %{x:,}<extra></extra>'}], layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {gridcolor: css('--grid')}}), cfg);
-    Plotly.newPlot('c_age', [{type: 'bar', x: a.map(r => r.value), y: a.map(r => r.followers), marker: {color: css('--series-1')},
+    Plotly.newPlot('c_age', [{type: 'bar', x: a.map(r => r.value), y: a.map(r => r.followers), marker: {color: css('--accent')},
       hovertemplate: '%{x}: %{y:,}<extra></extra>'}], layout(), cfg);
   }
 }

@@ -9,6 +9,7 @@ Usage:
 import argparse
 import json
 import os
+import re
 from datetime import datetime, timezone
 
 import numpy as np
@@ -99,6 +100,48 @@ def pct_change(a, b):
     return None if not b else (a - b) / b
 
 
+def regression(posts):
+    """Same model as analysis/threads_regression.Rmd: OLS on log(views), HC3 robust SEs.
+    Returns raw (one variable at a time) vs controlled effects as view multipliers."""
+    try:
+        import statsmodels.formula.api as smf
+    except ImportError:
+        return None
+    if posts["category"].isna().all() or len(posts) < 40:
+        return None
+    d = posts.copy()
+    main = ["Western Food", "Asian Food", "Café & Brunch", "Matcha & Tea", "Dessert & Bakery"]
+    d["theme"] = d["category"].where(d["category"].isin(main), "Other")
+    if "Matcha & Tea" not in set(d["theme"]):
+        return None
+    d["western"] = (d["theme"] == "Western Food").astype(int)
+    d["hook"] = (d["style"] == "Short hook").astype(int)
+    d["emoji"] = d["has_emoji"].astype(int)
+    d["prime"] = d["ts"].dt.hour.between(18, 20).astype(int)
+    d["months"] = (d["ts"] - d["ts"].min()).dt.total_seconds() / 86400 / 30.4
+    d["log_views"] = np.log(d["views"].clip(lower=1))
+    full = smf.ols('log_views ~ C(theme, Treatment("Matcha & Tea")) + hook + emoji + prime + months', d).fit(cov_type="HC3")
+    rows = []
+    spec = [("emoji", "emoji", "Emotional tone (emoji)"),
+            ("western", 'C(theme, Treatment("Matcha & Tea"))[T.Western Food]', "Western Food vs Matcha & Tea"),
+            ("hook", "hook", "Short-hook caption"),
+            ("prime", "prime", "Posting 18–21h"),
+            ("months", "months", "Each month of page age")]
+    for raw_var, term, label in spec:
+        if term not in full.params:
+            continue
+        if raw_var == "western":
+            raw = smf.ols('log_views ~ C(theme, Treatment("Matcha & Tea"))', d).fit(cov_type="HC3")
+            rb = raw.params[term]
+        else:
+            raw = smf.ols(f"log_views ~ {raw_var}", d).fit(cov_type="HC3")
+            rb = raw.params[raw_var]
+        b, se, p = full.params[term], full.bse[term], full.pvalues[term]
+        rows.append({"label": label, "raw": float(np.exp(rb)), "ctrl": float(np.exp(b)),
+                     "lo": float(np.exp(b - 1.96 * se)), "hi": float(np.exp(b + 1.96 * se)), "p": float(p)})
+    return {"rows": rows, "r2": float(full.rsquared), "n": int(full.nobs)}
+
+
 def build(folder, demo=False):
     posts, p90, daily, foll, demo_df = load(folder)
     now = pd.Timestamp.now(tz=LOCAL_TZ)
@@ -161,6 +204,25 @@ def build(folder, demo=False):
                  "text": (r.text if isinstance(r.text, str) else "")[:120],
                  "category": r.category or "", "views": int(r.views),
                  "er": None if pd.isna(r.er) else float(r.er), "link": r.permalink or ""} for r in top.itertuples()]
+
+
+    # ---- Viral wall: cards for the top posts, with thumbnails and the analyst's read ----
+    why, hooks = notes.get("why_viral", {}), notes.get("hook_types", {})
+    cards = []
+    for r in posts.sort_values("views", ascending=False).head(8).itertuples():
+        pid = str(r.id)
+        img = f"img/{pid}.jpg" if os.path.exists(os.path.join(ROOT, "docs", "img", f"{pid}.jpg")) else None
+        cards.append({"id": pid, "img": img, "views": int(r.views), "er": None if pd.isna(r.er) else float(r.er),
+                      "shares": int(r.shares), "replies": int(r.replies), "date": r.ts.strftime("%b %Y"),
+                      "text": r.text if isinstance(r.text, str) else "", "desc": desc.get(pid, ""),
+                      "category": r.category or "", "hook": hooks.get(pid, ""), "why": why.get(pid, ""),
+                      "link": r.permalink or ""})
+    handle = ""
+    links = posts["permalink"].dropna().astype(str)
+    if len(links):
+        m = re.search(r"/@([^/]+)/", links.iloc[0])
+        handle = m.group(1) if m else ""
+    reg = regression(posts)
 
     # ---- Key findings (auto, every claim carries its sample size) ----
     findings = []
@@ -235,7 +297,7 @@ def build(folder, demo=False):
         "by_format": by_format.to_dict("list"), "format_title": format_title,
         "by_cat": None if by_cat is None else by_cat.to_dict("list"),
         "heat": {"z": z, "n": n, "x": SLOTS, "y": WEEKDAYS},
-        "viral_cmp": viral_cmp, "top": top_rows, "low_n": LOW_N, "heat_min": HEAT_MIN,
+        "viral_cmp": viral_cmp, "top": top_rows, "cards": cards, "handle": handle, "reg": reg, "low_n": LOW_N, "heat_min": HEAT_MIN,
         "demographics": None if demo_df is None else demo_df.to_dict("list"),
         "date_range": [posts["ts"].min().strftime("%b %Y"), posts["ts"].max().strftime("%b %Y")],
     }

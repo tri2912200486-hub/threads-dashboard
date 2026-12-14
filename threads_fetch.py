@@ -7,12 +7,14 @@ Outputs (in ./data):
   followers_history.csv  follower count snapshot, one row per run (builds history over time)
   demographics.csv       follower breakdown by country / city / age / gender (needs >= 100 followers)
   tags.csv               created on first run: fill in a content "category" per post (food, cafe, ...)
+  ../docs/img/<id>.jpg   thumbnails of the top posts, shown as cards on the dashboard
 
 Usage:
   export THREADS_ACCESS_TOKEN="..."      # never hard-code or commit the token
   python threads_fetch.py
 """
 import csv
+import io
 import os
 import sys
 import time
@@ -20,6 +22,7 @@ from datetime import date, datetime, timedelta, timezone
 
 import pandas as pd
 import requests
+from PIL import Image
 
 BASE = "https://graph.threads.net/v1.0"
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data")
@@ -139,6 +142,56 @@ def update_tag_template(posts):
     print(f"tags.csv: {len(new)} new posts to categorise")
 
 
+# ---------- 6. Thumbnails for the top posts (shown as cards on the dashboard) ----------
+IMG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "docs", "img")
+
+
+def first_image_url(post_id):
+    """Return a displayable image URL for a post (first slide for carousels, cover for videos)."""
+    fields = "media_type,media_url,thumbnail_url"
+    try:
+        p = get(post_id, fields=fields + ",children{media_type,media_url,thumbnail_url}")
+    except RuntimeError:
+        p = get(post_id, fields=fields)
+    if p.get("media_type") == "CAROUSEL_ALBUM":
+        kids = p.get("children", {}).get("data")
+        if not kids:
+            try:
+                kids = get(f"{post_id}/children", fields=fields).get("data", [])
+            except RuntimeError:
+                kids = []
+        for k in kids:
+            url = k.get("thumbnail_url") if k.get("media_type") == "VIDEO" else k.get("media_url")
+            if url:
+                return url
+        return None
+    return p.get("thumbnail_url") if p.get("media_type") == "VIDEO" else p.get("media_url")
+
+
+def fetch_top_images(posts, top_n=12, width=640):
+    os.makedirs(IMG_DIR, exist_ok=True)
+    top = posts.assign(views=pd.to_numeric(posts["views"], errors="coerce")).nlargest(top_n, "views")
+    saved = 0
+    for pid in top["id"].astype(str):
+        out = os.path.join(IMG_DIR, f"{pid}.jpg")
+        if os.path.exists(out):
+            saved += 1
+            continue
+        try:
+            url = first_image_url(pid)
+            if not url:
+                continue
+            r = requests.get(url, timeout=30)
+            r.raise_for_status()
+            img = Image.open(io.BytesIO(r.content)).convert("RGB")
+            img.thumbnail((width, width * 2))       # small files keep the repo light
+            img.save(out, "JPEG", quality=80)
+            saved += 1
+        except Exception as e:                    # an image is nice-to-have, never fatal
+            print("  image skipped for", pid, "-", e)
+    print(f"thumbnails: {saved}/{top_n} top posts")
+
+
 if __name__ == "__main__":
     os.makedirs(DATA, exist_ok=True)
     me = get("me", fields="id,username")
@@ -148,4 +201,5 @@ if __name__ == "__main__":
     snapshot_followers()
     fetch_demographics()
     update_tag_template(posts)
+    fetch_top_images(posts)
     print("Done. Now run: python build_dashboard.py")
