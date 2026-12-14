@@ -1,0 +1,31 @@
+name: Refresh Threads dashboard
+
+on:
+  schedule:
+    - cron: "17 2 * * 1"   # every Monday 02:17 UTC
+  workflow_dispatch:        # "Run workflow" button for manual refresh
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Pull data from Threads API
+        env:
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: python threads_fetch.py
+      - run: python build_dashboard.py
+      - name: Commit updated data and dashboard
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add data docs
+          git diff --cached --quiet || git commit -m "Weekly data refresh $(date -u +%F)"
+          git push
