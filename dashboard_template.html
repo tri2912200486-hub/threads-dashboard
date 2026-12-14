@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Threads Content Performance Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/plotly.js-dist-min@2.35.2/plotly.min.js"></script>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f6f6f4; --surface-1: #ffffff; --border: #e4e4e0;
+    --text-primary: #191919; --text-secondary: #666666; --grid: #ececec;
+    --series-1: #257de0; --series-1-light: #9dc8f7; --series-2: #f47230; --muted: #b8b8b8;
+    --seq-lo: #cce3fd; --seq-hi: #0e3d7e;
+    --good: #0a7a2a; --bad: #c62828;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #111111; --surface-1: #191919; --border: #2c2c2c;
+      --text-primary: #efefef; --text-secondary: #9c9c9c; --grid: #2a2a2a;
+      --series-1: #338ced; --series-1-light: #1b4f8c; --series-2: #e76624; --muted: #555555;
+      --seq-lo: #1b2a3d; --seq-hi: #84b9f3;
+      --good: #3ccf6a; --bad: #ff6b6b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root { background: var(--page); color: var(--text-primary); min-height: 100vh;
+    font: 14px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; padding: 28px 20px 60px; }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header h1 { font-size: 26px; margin: 0 0 4px; letter-spacing: -0.02em; }
+  header p { margin: 0; color: var(--text-secondary); }
+  .demo { background: #fff4d6; color: #6b4b00; border: 1px solid #f2d38a; border-radius: 8px;
+    padding: 8px 12px; margin: 14px 0 0; font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 22px 0; }
+  .kpi, .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; }
+  .kpi { padding: 14px 16px; }
+  .kpi .label { color: var(--text-secondary); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .value { font-size: 28px; font-weight: 650; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .kpi .delta { font-size: 12px; color: var(--text-secondary); }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  @media (max-width: 820px) { .grid2 { grid-template-columns: 1fr; } }
+  .card { padding: 16px 18px; margin-bottom: 14px; min-width: 0; }
+  .grid2 .card { margin-bottom: 0; }
+  .card h2 { font-size: 15px; margin: 0 0 2px; }
+  .card .sub { color: var(--text-secondary); font-size: 12.5px; margin: 0 0 6px; }
+  .chart { height: 290px; }
+  .insights ul, .insights ol { margin: 6px 0 0; padding-left: 20px; } .insights li { margin: 6px 0; }
+  .desc { font-weight: 550; } .orig { color: var(--text-secondary); font-size: 12px; }
+  .caveats li { color: var(--text-secondary); } .caveats li b { color: var(--text-primary); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  a { color: var(--series-1); }
+  details { margin-top: 6px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 12px; }
+  .empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
+  footer { color: var(--text-secondary); font-size: 12.5px; margin-top: 22px; }
+  footer b { color: var(--text-primary); }
+</style>
+</head>
+<body>
+<div class="viz-root"><div class="wrap">
+  <header>
+    <h1>Threads Content Performance</h1>
+    <p id="subtitle"></p>
+    <div id="demo" class="demo" hidden>DEMO DATA: simulated posts used to test the pipeline. Replace with real API data before sharing.</div>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <div class="grid2">
+    <section class="card insights"><h2>Key findings</h2><p class="sub">Computed from the data on every refresh; n = number of posts behind each claim</p><ul id="findings"></ul></section>
+    <section class="card insights"><h2>Recommendations</h2><p class="sub" id="rec_sub">Analyst's interpretation</p><ol id="recs"></ol></section>
+  </div>
+
+  <div class="grid2">
+    <section class="card"><h2>Account views per week</h2><p class="sub" id="trend_sub"></p><div id="c_daily" class="chart"></div><details><summary>Show data</summary><div id="t_daily"></div></details></section>
+    <section class="card"><h2>Follower growth</h2><p class="sub">One snapshot per pipeline run</p><div id="c_foll" class="chart"></div><details><summary>Show data</summary><div id="t_foll"></div></details></section>
+  </div>
+  <div class="grid2">
+    <section class="card"><h2 id="format_title">Median views by format</h2><p class="sub">Median, not mean, so a single viral post doesn't distort the comparison</p><div id="c_format" class="chart"></div><details><summary>Show data</summary><div id="t_format"></div></details></section>
+    <section class="card"><h2>Median views by content theme</h2><p class="sub" id="cat_sub"></p><div id="c_cat" class="chart"></div><details><summary>Show data</summary><div id="t_cat"></div></details></section>
+  </div>
+  <div class="grid2">
+    <section class="card"><h2>When to post</h2><p class="sub">Median views per post by weekday and time slot (Vietnam time); blank = fewer than 2 posts</p><div id="c_heat" class="chart"></div></section>
+    <section class="card"><h2>What viral posts have in common</h2><p class="sub" id="viral_sub"></p><div id="t_viral"></div></section>
+  </div>
+  <section class="card"><h2>Top 10 posts by views</h2><p class="sub">English description, original Vietnamese caption below</p><div id="t_top"></div></section>
+  <section class="card insights caveats"><h2>Caveats &amp; data notes</h2><ul id="caveats"></ul></section>
+  <div class="grid2" id="demo_row" hidden>
+    <section class="card"><h2>Followers by country</h2><div id="c_country" class="chart"></div></section>
+    <section class="card"><h2>Followers by age</h2><div id="c_age" class="chart"></div></section>
+  </div>
+
+  <footer>
+    <p><b>Method.</b> Data pulled from the official Threads Graph API (post insights, account insights) by a Python pipeline and refreshed automatically.
+    <b>Engagement</b> = likes + replies + reposts + quotes + shares. <b>Engagement rate</b> = engagement ÷ views.
+    <b>Viral tier</b> = top 10% of this account's posts by views. Groups with fewer than 3 posts are hidden. Recommendations also draw on a regression analysis in R (analysis/threads_regression.Rmd) that controls for theme, tone, posting time and page growth.</p>
+    <p id="generated"></p>
+  </footer>
+</div></div>
+
+<script>
+const D = /*__DATA__*/null;
+const css = n => getComputedStyle(document.querySelector('.viz-root')).getPropertyValue(n).trim();
+const fmt = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+const pct = (v, d = 1) => v == null ? '–' : (v * 100).toFixed(d) + '%';
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function layout(extra = {}) {
+  return Object.assign({
+    margin: {l: 52, r: 14, t: 8, b: 36}, paper_bgcolor: 'rgba(0,0,0,0)', plot_bgcolor: 'rgba(0,0,0,0)',
+    font: {family: getComputedStyle(document.querySelector('.viz-root')).fontFamily, size: 12, color: css('--text-secondary')},
+    xaxis: {gridcolor: 'rgba(0,0,0,0)', linecolor: css('--grid'), tickcolor: css('--grid'), automargin: true},
+    yaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero', automargin: true},
+    hoverlabel: {bgcolor: css('--surface-1'), bordercolor: css('--border'), font: {color: css('--text-primary')}},
+    showlegend: false, bargap: 0.35, barcornerradius: 4,
+  }, extra);
+}
+const cfg = {displayModeBar: false, responsive: true};
+
+function table(el, cols, rows) {
+  document.getElementById(el).innerHTML = '<table><thead><tr>' +
+    cols.map(c => `<th class="${c.num ? 'num' : ''}">${c.h}</th>`).join('') + '</tr></thead><tbody>' +
+    rows.map(r => '<tr>' + cols.map(c => `<td class="${c.num ? 'num' : ''}">${c.f(r)}</td>`).join('') + '</tr>').join('') +
+    '</tbody></table>';
+}
+const rowsOf = o => o[Object.keys(o)[0]].map((_, i) => Object.fromEntries(Object.keys(o).map(k => [k, o[k][i]])));
+const empty = (el, msg) => document.getElementById(el).innerHTML = `<div class="empty">${msg}</div>`;
+
+function barChart(el, tEl, data, key) {
+  if (!data || !data[key] || !data[key].length) return empty(el, 'Not enough posts yet (min. 3 per group)');
+  const rows = rowsOf(data);
+  Plotly.newPlot(el, [{type: 'bar', orientation: 'h', y: data[key], x: data.median_views,
+    marker: {color: rows.map(r => r.low_n ? css('--series-1-light') : css('--series-1'))},
+    text: rows.map(r => `${fmt(r.median_views)} · n=${r.posts_n}${r.low_n ? ' (low n)' : ''}`), textposition: 'outside', cliponaxis: false, textfont: {color: css('--text-primary')},
+    customdata: rows.map(r => [r.posts_n, pct(r.median_er), pct(r.viral_rate, 0)]),
+    hovertemplate: '<b>%{y}</b><br>Median views: %{x:,.0f}<br>Posts: %{customdata[0]}<br>Median ER: %{customdata[1]}<br>Viral rate: %{customdata[2]}<extra></extra>'}],
+    layout({yaxis: {autorange: 'reversed', automargin: true, gridcolor: 'rgba(0,0,0,0)', ticksuffix: '  '},
+            xaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero'}, margin: {l: 90, r: 110, t: 8, b: 30}}), cfg);
+  table(tEl, [{h: key === 'format' ? 'Group' : 'Theme', f: r => esc(r[key])}, {h: 'Posts', num: 1, f: r => r.posts_n},
+    {h: 'Median views', num: 1, f: r => fmt(r.median_views)}, {h: 'Median ER', num: 1, f: r => pct(r.median_er)},
+    {h: 'Viral rate', num: 1, f: r => pct(r.viral_rate, 0)}], rows);
+}
+
+function render() {
+  const k = D.kpi;
+  document.getElementById('demo').hidden = !D.demo;
+  document.getElementById('subtitle').textContent = `Food & café review page · ${k.posts_total} posts analysed · ${D.date_range[0]} – ${D.date_range[1]}`;
+  document.getElementById('generated').textContent = `Last refreshed: ${D.generated}`;
+
+  const delta = (v, isPct) => v == null ? '' : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${isPct ? pct(Math.abs(v), 0) : fmt(Math.abs(v))}</span>`;
+  const tiles = [
+    ['Total post views', fmt(k.total_views), `across ${k.posts_total} posts`],
+    ['Top 10% of posts', pct(k.top10_share, 0), 'share of all post views'],
+    ['Viral posts', fmt(k.viral_n), `≥ ${fmt(k.p90)} views (top 10%)`],
+    ['Median views / post', fmt(k.median_views), `median engagement rate ${pct(k.median_er)}`],
+    ['Followers', fmt(k.followers), k.followers_delta != null ? `${delta(k.followers_delta)} since ${k.followers_since}` : `tracked weekly since ${k.followers_since || '–'}`],
+  ];
+  document.getElementById('kpis').innerHTML = tiles.map(([l, v, d]) =>
+    `<div class="kpi"><div class="label">${l}</div><div class="value">${v}</div><div class="delta">${d}</div></div>`).join('');
+  document.getElementById('findings').innerHTML = D.findings.map(s => `<li>${s}</li>`).join('') || '<li>More posts needed.</li>';
+  document.getElementById('recs').innerHTML = D.recommendations.map(s => `<li>${s}</li>`).join('') || '<li>Add recommendations to data/notes.json</li>';
+  if (D.rec_date) document.getElementById('rec_sub').textContent = `Analyst's interpretation of the findings · written ${D.rec_date}`;
+  document.getElementById('caveats').innerHTML = D.caveats.map(s => `<li>${s}</li>`).join('');
+  document.getElementById('cat_sub').textContent = `Themes tagged manually; lighter bars = fewer than ${D.low_n} posts (low confidence)`;
+
+  if (D.weekly) {
+    const tr = D.trend;
+    document.getElementById('trend_sub').innerHTML = `Weekly sum of account views · last 30 days: ${fmt(tr.views_30)} ${delta(tr.delta, true)} vs previous 30 · last post ${k.last_post}`;
+    Plotly.newPlot('c_daily', [{x: D.weekly.week, y: D.weekly.views, type: 'scatter', mode: 'lines', line: {color: css('--series-1'), width: 2},
+      fill: 'tozeroy', fillcolor: 'rgba(37,125,224,0.10)', hovertemplate: 'Week of %{x}<br>Views: %{y:,.0f}<extra></extra>'}],
+      layout({hovermode: 'x'}), cfg);
+    table('t_daily', [{h: 'Week starting', f: r => r.week}, {h: 'Views', num: 1, f: r => fmt(r.views)}], rowsOf(D.weekly).reverse());
+  } else empty('c_daily', 'No daily data');
+
+  if (D.followers) {
+    Plotly.newPlot('c_foll', [{x: D.followers.date, y: D.followers.followers, type: 'scatter', mode: 'lines+markers',
+      line: {color: css('--series-1'), width: 2}, marker: {size: 8, color: css('--series-1'), line: {color: css('--surface-1'), width: 2}},
+      hovertemplate: '%{x}<br>Followers: %{y:,}<extra></extra>'}], layout({yaxis: {gridcolor: css('--grid'), zeroline: false}}), cfg);
+    table('t_foll', [{h: 'Date', f: r => r.date}, {h: 'Followers', num: 1, f: r => fmt(r.followers)}], rowsOf(D.followers).reverse());
+  } else empty('c_foll', `Follower history started ${k.followers_since || ''} and grows with each weekly run`);
+
+  document.getElementById('format_title').textContent = D.format_title;
+  barChart('c_format', 't_format', D.by_format, 'format');
+  if (D.by_cat) barChart('c_cat', 't_cat', D.by_cat, 'category'); else empty('c_cat', 'Fill in the "category" column in data/tags.csv to unlock this chart');
+
+  Plotly.newPlot('c_heat', [{type: 'heatmap', z: D.heat.z, x: D.heat.x.map(s => s + 'h'), y: D.heat.y, customdata: D.heat.n,
+    colorscale: [[0, css('--seq-lo')], [1, css('--seq-hi')]], xgap: 2, ygap: 2, hoverongaps: false,
+    colorbar: {thickness: 10, outlinewidth: 0, tickfont: {color: css('--text-secondary')}},
+    hovertemplate: '%{y} %{x}<br>Median views: %{z:,.0f}<br>Posts: %{customdata}<extra></extra>'}],
+    layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {gridcolor: 'rgba(0,0,0,0)'}, margin: {l: 44, r: 10, t: 8, b: 36}}), cfg);
+
+  const v = D.viral_cmp.viral, o = D.viral_cmp.other;
+  document.getElementById('viral_sub').textContent = `Viral tier = posts with ≥ ${fmt(k.p90)} views, compared with all other posts`;
+  const isShare = m => m.startsWith('Share') || m.includes('rate');
+  table('t_viral', [{h: 'Metric', f: r => r}, {h: 'Viral posts', num: 1, f: r => isShare(r) ? pct(v[r], 0 + (r.includes('rate'))) : fmt(v[r])},
+    {h: 'Other posts', num: 1, f: r => isShare(r) ? pct(o[r], 0 + (r.includes('rate'))) : fmt(o[r])}], Object.keys(v));
+
+  table('t_top', [{h: '#', f: r => r.i}, {h: 'Date', f: r => r.date}, {h: 'Post', f: r => (r.desc ? `<div class="desc">${esc(r.desc)}</div><div class="orig">${esc(r.text)}</div>` : esc(r.text)) + (r.link ? ` <a href="${esc(r.link)}" target="_blank" rel="noopener">open ↗</a>` : '')},
+    {h: 'Theme', f: r => esc(r.category)}, {h: 'Views', num: 1, f: r => fmt(r.views)}, {h: 'ER', num: 1, f: r => pct(r.er)}],
+    D.top.map((r, i) => Object.assign({i: i + 1}, r)));
+
+  if (D.demographics) {
+    document.getElementById('demo_row').hidden = false;
+    const rows = rowsOf(D.demographics);
+    const part = (bd, n) => rows.filter(r => r.breakdown === bd).sort((a, b) => b.followers - a.followers).slice(0, n);
+    const c = part('country', 8), a = part('age', 8).sort((x, y) => String(x.value).localeCompare(String(y.value)));
+    Plotly.newPlot('c_country', [{type: 'bar', orientation: 'h', y: c.map(r => r.value), x: c.map(r => r.followers), marker: {color: css('--series-1')},
+      hovertemplate: '%{y}: %{x:,}<extra></extra>'}], layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {gridcolor: css('--grid')}}), cfg);
+    Plotly.newPlot('c_age', [{type: 'bar', x: a.map(r => r.value), y: a.map(r => r.followers), marker: {color: css('--series-1')},
+      hovertemplate: '%{x}: %{y:,}<extra></extra>'}], layout(), cfg);
+  }
+}
+render();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { document.querySelectorAll('.js-plotly-plot').forEach(p => Plotly.purge(p)); render(); });
+</script>
+</body>
+</html>

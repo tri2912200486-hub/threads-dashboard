@@ -1,0 +1,148 @@
+---
+title: "What drives reach on my Threads page? A regression analysis"
+author: "Tri Bui"
+date: "`r format(Sys.Date(), '%d %b %Y')`"
+output:
+  html_document:
+    toc: true
+    theme: flatly
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+# install.packages(c("tidyverse", "sandwich", "lmtest", "broom", "logistf"))
+library(tidyverse)
+library(lubridate)
+library(sandwich)  # robust standard errors
+library(lmtest)    # coeftest() with robust SEs
+library(broom)
+library(logistf)   # Firth logistic regression (works when a group has zero events)
+```
+
+## 1. Question
+
+The dashboard shows that short "hook" captions, emoji, savory-food themes and the 18–21h slot go together with
+higher reach. But these were compared **one at a time**. Several of them changed over time together with the
+page's growth, so a simple comparison can mix up their effects.
+
+**Question:** which content choices are still linked to more views **after controlling for each other and for
+the page's growth over time?**
+
+## 2. Data
+
+```{r data}
+posts <- read_csv("../data/posts.csv", col_types = cols(id = col_character()))
+# tags.csv may have been re-saved by Excel: handle ";" separators and a BOM in the header
+first_line <- readLines("../data/tags.csv", n = 1, encoding = "UTF-8", warn = FALSE)
+tag_delim  <- if (str_count(first_line, ";") > str_count(first_line, ",")) ";" else ","
+tags <- read_delim("../data/tags.csv", delim = tag_delim,
+                   col_types = cols(.default = col_character())) %>%
+  rename_with(~ str_remove_all(.x, '^﻿|"') %>% str_trim())
+stopifnot(all(c("id", "category") %in% names(tags)))  # clear error if the file is still malformed
+
+df <- posts %>%
+  inner_join(select(tags, id, category), by = "id") %>%
+  mutate(
+    ts      = with_tz(ymd_hms(timestamp), "Asia/Ho_Chi_Minh"),
+    # Themes with < 8 posts are pooled into "Other" so each coefficient rests on enough data
+    theme   = if_else(category %in% c("Western Food", "Asian Food", "Café & Brunch",
+                                      "Matcha & Tea", "Dessert & Bakery"), category, "Other"),
+    theme   = relevel(factor(theme), ref = "Matcha & Tea"),   # baseline = most-posted theme
+    hook    = as.integer(!str_detect(text, "★")),            # 1 = short hook, 0 = info card
+    emoji   = as.integer(str_detect(text, "[\\x{1F300}-\\x{1FAFF}\\x{2764}]")),
+    prime   = as.integer(hour(ts) >= 18 & hour(ts) < 21),     # 18-21h Vietnam time
+    months  = as.numeric(difftime(ts, min(ts), units = "days")) / 30.4,  # page age at posting
+    log_views = log(views),
+    viral   = as.integer(views >= quantile(views, 0.9))
+  )
+
+df %>% count(theme, sort = TRUE)
+summary(df$views)
+```
+
+**Why log(views)?** Views are extremely skewed (median about 2,900, max about 375,000). On the log scale a
+coefficient *b* means views are about `exp(b)` times higher, so effects read as percentages and a few viral
+posts do not dominate the fit.
+
+```{r dist, fig.height = 3}
+ggplot(df, aes(log_views)) + geom_histogram(bins = 25, fill = "#257de0") +
+  labs(x = "log(views)", y = "Posts", title = "Views are roughly log-normal")
+```
+
+## 3. The confound: caption style vs. page growth
+
+```{r confound}
+# Robust (HC3) standard errors: safer with heteroskedastic, small-sample data
+rob <- function(m) coeftest(m, vcov = vcovHC(m, type = "HC3"))
+
+m0 <- lm(log_views ~ hook, data = df)
+m1 <- lm(log_views ~ hook + months, data = df)
+rob(m0)
+rob(m1)
+```
+
+```{r confound-plot, fig.height = 3.5}
+ggplot(df, aes(ts, log_views, colour = factor(hook, labels = c("Info card", "Short hook")))) +
+  geom_point(alpha = 0.7) + geom_smooth(method = "lm", se = FALSE) +
+  labs(x = NULL, y = "log(views)", colour = NULL,
+       title = "Short hooks became common as the page grew")
+```
+
+## 4. Full model
+
+```{r full}
+m2 <- lm(log_views ~ theme + hook + emoji + prime + months, data = df)
+rob(m2)
+summary(m2)$r.squared
+
+coefs <- tidy(rob(m2), conf.int = TRUE) %>%
+  filter(term != "(Intercept)") %>%
+  mutate(effect = exp(estimate) - 1)   # % change in views
+
+ggplot(coefs, aes(estimate, fct_reorder(term, estimate))) +
+  geom_vline(xintercept = 0, linetype = 2, colour = "grey60") +
+  geom_linerange(aes(xmin = conf.low, xmax = conf.high), colour = "#257de0", linewidth = 1) +
+  geom_point(size = 2.5, colour = "#257de0") +
+  labs(x = "Effect on log(views), 95% CI (robust SE)", y = NULL,
+       title = "What is still linked to views after controls?")
+```
+
+## 5. Viral posts (exploratory)
+
+Only 11 posts are viral, and **no** info-card post is. A normal logistic regression breaks down here
+("complete separation"): the estimate for `hook` runs off to infinity. Firth's penalized logistic regression
+handles this. With so few events, only two predictors are used.
+
+```{r viral}
+v1 <- logistf(viral ~ hook + months, data = df)
+summary(v1)
+```
+
+## 6. Findings
+
+*Results from the data pulled on 14 Dec 2026 (n = 105 posts). Re-check after each data refresh.*
+
+1. **The caption-style gap is mostly a timing effect.** On its own, `hook` is linked to about 2.3× more views
+   (m0). Once page age (`months`) is added, the hook effect drops to about zero (m1). Short hooks became common
+   as the page grew, and the growth explains most of the gap.
+2. **Page growth matters.** Each extra month of page age goes with roughly 11% more views per post, holding
+   content constant.
+3. **Emoji is the one content signal that survives the controls**: about 2.2× more views (p ≈ 0.01). Emoji
+   overlaps with the hook style, though, so treat it as "emotional, conversational tone" rather than the emoji
+   characters themselves.
+4. **Western Food is the strongest theme**: about 2.7× more views than Matcha & Tea, but only borderline
+   significant (p ≈ 0.06, n = 14). It is a direction worth testing, not a proven effect.
+5. **The 18–21h slot shows no effect after controls.** It looked best in the dashboard because most posts,
+   including recent ones, were published then.
+6. The model explains about 29% of the variance in log(views). Most of reach is unexplained,
+   which is expected when a few posts go viral for reasons a caption cannot capture.
+7. With only 11 viral posts, the Firth model cannot separate the hook effect from page growth: neither is individually significant (p ≈ 0.15), although together they predict virality (LR test p = 0.003). The data is too thin to say what makes a post go viral, only what raises typical reach.
+
+## 7. Limitations and next step
+
+- **Observational data:** I chose what to post and when, so a hidden factor (photo quality, trending topic)
+  can drive both content choice and reach.
+- **Small sample:** 105 posts and 11 viral posts give wide confidence intervals.
+- **Hook and emoji overlap**, so their separate effects are hard to separate.
+- **Next step:** a 6-week test that alternates tone (emotional vs. informational) and theme on a fixed
+  schedule. Randomizing the order removes the timing confound that this analysis can only adjust for.

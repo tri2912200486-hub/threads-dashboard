@@ -1,0 +1,26 @@
+{
+  "recommendations_as_of": "14 Dec 2026",
+  "recommendations": [
+    "<b>Lean into savory food, especially Western dishes.</b> Western and Asian food produce 8 of 11 viral posts. In the regression, Western Food shows the largest theme effect (~2.7× Matcha &amp; Tea) but is only borderline significant, so scale it gradually and keep measuring.",
+    "<b>Write in an emotional, conversational tone.</b> Emoji use is the one content signal that survives controls for theme, timing and page growth (~2.2× views). The short-hook vs. info-card gap mostly disappears once page growth is controlled for, so caption length alone is not the lever.",
+    "<b>Don't optimise around posting time.</b> 18–21h looks best in raw medians, but the effect vanishes after controls. Keep one consistent slot for routine, and spend effort on content instead.",
+    "<b>Run a controlled 6-week test.</b> Alternate tone (emotional vs. informational) and theme on a fixed schedule to remove the timing confound that observational data can only adjust for.",
+    "<b>Restart a steady posting rhythm</b> (e.g. 2 posts per week). Reach depends on a few outliers and grows with page age, so consistent attempts are the most reliable driver."
+  ],
+  "category_context": {
+    "Brand & Product": "Two sponsored posts drew far more replies than usual relative to their views, a pattern typical of comment-to-enter campaign mechanics. This is campaign-driven engagement, not organic interest, so it is excluded from content recommendations."
+  },
+  "post_descriptions": {
+    "17876538633396416": "Why are the best restaurants always hidden down alleys? (relatable hook)",
+    "18372961213092122": "Guess how much this whole table cost (guessing game)",
+    "17886319995561034": "Best taco of my life",
+    "18098497900671234": "\"How many people?\" \"Table for one, please\" (solo-dining humor)",
+    "18166833922428174": "Proof of a great meal: plates wiped clean",
+    "18138123340544248": "So, so good (one-line reaction)",
+    "18433444942178916": "Drenched in sauce (one-word reaction)",
+    "18013342148910396": "Craving this right now; found a great spot in District 7",
+    "18101494256578494": "Fell in love with the ice cream here",
+    "18127573186568247": "Do the best matcha cafés always hide in alleys like this?",
+    "18374435713226055": "Hey, this is seriously good, no joke"
+  }
+}
