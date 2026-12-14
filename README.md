@@ -1,7 +1,8 @@
 # Threads Content Performance: What Drives Reach on a Food Review Page?
 
-**Live dashboard:** https://github.com/tribui-analytics/threads-dashboard.git
-**Regression report (R):** https://github.com/tribui-analytics/threads-dashboard.git
+**Live dashboard:** https://tribui-analytics.github.io/threads-dashboard/
+**Regression report (R):** https://tribui-analytics.github.io/threads-dashboard/threads_regression.html
+**Code:** https://github.com/tribui-analytics/threads-dashboard
 
 An end-to-end analytics project on my own Threads page, [@quanhquanquan](https://www.threads.com/@quanhquanquan), which reviews food and cafés in Ho Chi Minh City.
 A Python pipeline pulls post- and account-level data from the official **Threads Graph API** every week. A dashboard publishes the results automatically,
