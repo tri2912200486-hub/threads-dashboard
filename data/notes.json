@@ -22,5 +22,25 @@
     "18101494256578494": "Fell in love with the ice cream here",
     "18127573186568247": "Do the best matcha cafés always hide in alleys like this?",
     "18374435713226055": "Hey, this is seriously good, no joke"
+  },
+  "hook_types": {
+    "17876538633396416": "Relatable question",
+    "18372961213092122": "Guessing game",
+    "17886319995561034": "Superlative claim",
+    "18098497900671234": "Everyday humor",
+    "18166833922428174": "Visual payoff",
+    "18138123340544248": "One-line reaction",
+    "18433444942178916": "Sensory reaction",
+    "18013342148910396": "Craving + local find"
+  },
+  "why_viral": {
+    "17876538633396416": "Asks a question everyone has wondered about, so people reply with their own hidden-alley spots. The post becomes a conversation, not a review.",
+    "18372961213092122": "Turns the meal into a guessing game. Guessing a price is the easiest possible reply, so comments pile up early.",
+    "17886319995561034": "A bold superlative plus a crying emoji. Strong claims invite agreement or debate, and Western dishes already over-perform.",
+    "18098497900671234": "A relatable solo-dining moment told as a tiny dialogue. It's about a feeling rather than a restaurant, so it travels beyond food lovers.",
+    "18166833922428174": "The photos do the work: empty plates are the proof. The caption only points the viewer to the payoff.",
+    "18138123340544248": "A one-line reaction that leaves room for the photos. Low effort to read, high appetite appeal.",
+    "18433444942178916": "A single sensory word and drooling emoji. Pure food appeal with nothing to skip.",
+    "18013342148910396": "Pairs a craving with a useful local discovery (District 7), giving nearby followers a reason to save and share."
   }
 }
