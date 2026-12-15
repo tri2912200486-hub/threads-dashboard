@@ -1,8 +1,7 @@
 # Threads Content Performance: What Drives Reach on a Food Review Page?
 
-**Live dashboard:** https://tribui-analytics.github.io/threads-dashboard/
+**Live dashboard:** https://tribui-analytics.github.io/threads-dashboard/  
 **Regression report (R):** https://tribui-analytics.github.io/threads-dashboard/threads_regression.html
-**Code:** https://github.com/tribui-analytics/threads-dashboard
 
 An end-to-end analytics project on my own Threads page, [@quanhquanquan](https://www.threads.com/@quanhquanquan), which reviews food and cafés in Ho Chi Minh City.
 A Python pipeline pulls post- and account-level data from the official **Threads Graph API** every week. A dashboard publishes the results automatically,
@@ -31,13 +30,30 @@ mostly reflect *when* those posts were published, as the page grew. What survive
 4. Run a controlled 6-week test (tone × theme on a fixed schedule) to remove the timing confound.
 5. Restart a steady posting rhythm. Reach depends on a few outliers, so consistent attempts matter.
 
+## How this builds on Threads Insights
+
+This project started in the Threads Insights tab. Insights is designed for quick, ongoing monitoring: how many views and
+interactions my posts get, how my followers grow, and which posts performed best. Looking at it regularly raised questions
+that called for a different kind of analysis:
+
+- **Is it the topic or the writing?** My best posts differed in both theme and caption style, so I tagged every post by theme
+  and compared groups, reporting sample sizes so small groups aren't over-read.
+- **Is a pattern real, or did it just happen at the same time?** Short captions looked far stronger, but I had also started
+  writing them as the page grew. A regression that controls for page age showed most of that gap was timing; an emotional,
+  conversational tone held up.
+- **What do the biggest hits have in common?** I added a qualitative layer: the hook type and a short note on why each top post worked.
+- **How does the page develop over a longer period?** The pipeline stores the full post history and snapshots followers weekly.
+
+So the two work together: **Insights for day-to-day monitoring, this project for a deeper look at what to change in my content
+strategy.** Insights also covers things this project doesn't, such as where views come from and follower vs. non-follower reach.
+
 ## How it works
 
 | Step | File | What it does |
 |---|---|---|
 | Extract | `threads_fetch.py` | Pulls posts and lifetime insights (views, likes, replies, reposts, quotes, shares), daily account views, a follower snapshot and follower demographics |
 | Enrich | `data/tags.csv`, `data/notes.json` | Manual content-theme labels for each post; analyst recommendations and English post descriptions |
-| Analyse & publish | `build_dashboard.py` → `docs/index.html` | Engagement rate, viral tier, theme / caption / time comparisons with sample sizes, auto-detected caveats; self-contained Plotly dashboard |
+| Analyse & publish | `build_dashboard.py` → `docs/index.html` | Engagement rate, viral tier, theme / caption / time comparisons with sample sizes, a viral wall of top-post cards, a live regression summary and auto-detected caveats; self-contained Plotly dashboard |
 | Model | `analysis/threads_regression.Rmd` | OLS on log(views) with robust (HC3) SEs; Firth logistic regression for viral posts |
 | Automate | `.github/workflows/refresh.yml` | GitHub Actions refreshes data and dashboard every Monday; GitHub Pages hosts it |
 
@@ -60,4 +76,4 @@ python build_dashboard.py           # -> docs/index.html
 ```
 Then knit `analysis/threads_regression.Rmd` in RStudio. To test without a token, run `python make_demo_data.py && python build_dashboard.py --data data_demo`. This uses simulated data, which the dashboard flags clearly.
 
-**Tools:** Python (pandas, requests) · R (tidyverse, sandwich, lmtest, logistf) · Threads Graph API · Plotly.js · GitHub Actions · GitHub Pages
+**Tools:** Python (pandas, requests, statsmodels, Pillow) · R (tidyverse, sandwich, lmtest, logistf) · Threads Graph API · Plotly.js · GitHub Actions · GitHub Pages

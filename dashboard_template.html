@@ -107,6 +107,15 @@
   .callout a { color: #fff; font-weight: 700; }
   .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
 
+  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .vs { grid-template-columns: 1fr; } }
+  .vs .card h3 { font-size: 16px; }
+  .vs ul { margin: 8px 0 0; padding-left: 0; list-style: none; }
+  .vs li { padding: 7px 0 7px 26px; position: relative; border-top: 1px dashed var(--border); font-size: 14px; }
+  .vs li:first-child { border-top: 0; }
+  .vs .native li::before { content: "•"; position: absolute; left: 8px; color: var(--muted); font-weight: 800; }
+  .vs .mine { border: 2px solid transparent; background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--hero) border-box; }
+  .vs .mine li::before { content: "✦"; position: absolute; left: 4px; color: var(--accent); }
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
@@ -171,6 +180,24 @@
       <section class="card"><h3>Followers by country</h3><div id="c_country" class="chart"></div></section>
       <section class="card"><h3>Followers by age</h3><div id="c_age" class="chart"></div></section>
     </div>
+  </div>
+
+  <div class="section-head"><h2>🧭 How this builds on Threads Insights</h2><p>Same data source, different questions</p></div>
+  <div class="vs">
+    <section class="card native"><h3>📱 Where it started</h3>
+      <p class="sub" style="margin-top:6px">Threads Insights is built for quick, ongoing monitoring: views, interactions, follower growth and top posts.
+      I used it regularly, and it raised questions that needed a different kind of analysis.</p>
+      <ul>
+        <li>Insights for <b>day-to-day monitoring</b></li>
+        <li>This project for a <b>deeper look</b> at what to change in my content strategy</li>
+      </ul></section>
+    <section class="card mine"><h3>❓ The questions I added</h3>
+      <ul>
+        <li><b>Topic or writing?</b> Every post tagged by theme and caption style, compared with sample sizes</li>
+        <li><b>Real pattern or coincidence?</b> A regression controlling for page growth: the caption-length gap was mostly timing</li>
+        <li><b>What do the hits share?</b> Hook type and a "why it worked" note for each top post</li>
+        <li><b>The longer view:</b> full post history stored, followers tracked weekly</li>
+      </ul></section>
   </div>
 
   <div class="section-head"><h2>⚠️ Caveats &amp; data notes</h2><p>What this analysis can and can't tell</p></div>
