@@ -26,7 +26,6 @@
     "18433444942178916": "A single sensory word and drooling emoji. Pure food appeal with nothing to skip.",
     "18013342148910396": "Pairs a craving with a useful local discovery (District 7), giving nearby followers a reason to save and share."
   },
-  "revision_note": "<b>v2, Dec 2026:</b> v1 measured caption style with a formatting proxy (captions with ★ venue details vs. without) and concluded that the short-caption advantage was mostly a timing effect. After an external review, every caption was hand-classified by writing style instead. With the better measure the conclusion reversed: conversational hooks remain strongly associated with higher reach after all controls, and page age no longer explains the gap. The proxy, not the page's growth, was the problem.",
   "tests": [
     {
       "finding": "Conversational hooks (emotional lines, questions) are associated with about 3× the views of informational captions, after controls.",
