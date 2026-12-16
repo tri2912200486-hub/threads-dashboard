@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>What makes a food post go viral? · Threads analytics</title>
+<title>What drives reach on my Threads page? · Content analytics</title>
+<meta name="description" content="Analysis of real post data from a food and café review page on Threads, pulled weekly via the Threads API.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/400.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/plus-jakarta-sans@5/800.css">
@@ -15,7 +16,7 @@
     --text-primary: #1b1530; --text-secondary: #665f7a; --grid: #ece8f4;
     --accent: #6a4ce2; --accent-light: #c9bff6; --accent-soft: #efeafe; --muted: #b9b3c9;
     --seq-lo: #ece7fd; --seq-hi: #3b2596;
-    --good: #0a7a2a; --bad: #c62828;
+    --good: #0a7a2a; --bad: #c62828; --warn-bg: #fff6e0; --warn: #7a5200;
     --hero: linear-gradient(130deg, #4b2fd6 0%, #a3349b 52%, #f07a3a 100%);
     --shadow: 0 1px 2px rgba(40,20,90,.05), 0 8px 24px rgba(40,20,90,.06);
   }
@@ -26,7 +27,7 @@
       --text-primary: #f1eefb; --text-secondary: #a59fbd; --grid: #2a2440;
       --accent: #9887ef; --accent-light: #4b3f86; --accent-soft: #2a2350; --muted: #5d5675;
       --seq-lo: #221d3d; --seq-hi: #b9acff;
-      --good: #3ccf6a; --bad: #ff6b6b;
+      --good: #3ccf6a; --bad: #ff6b6b; --warn-bg: #332a12; --warn: #f2cf7a;
       --shadow: none;
     }
   }
@@ -37,42 +38,48 @@
   .wrap { max-width: 1180px; margin: 0 auto; }
   a { color: var(--accent); }
 
-  /* Hero */
   .hero { background: var(--hero); color: #fff; border-radius: 28px; padding: 34px 34px 28px; position: relative; overflow: hidden; }
   .hero::after { content: ""; position: absolute; right: -80px; top: -80px; width: 320px; height: 320px; border-radius: 50%;
     background: radial-gradient(circle, rgba(255,255,255,.22), rgba(255,255,255,0) 70%); }
-  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .hchip { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); padding: 5px 12px; border-radius: 999px;
-    font-size: 13px; font-weight: 600; backdrop-filter: blur(6px); }
-  .hero h1 { font-size: clamp(28px, 4.4vw, 46px); line-height: 1.08; margin: 18px 0 10px; font-weight: 800; letter-spacing: -0.03em; max-width: 760px; }
+  .chip-row { display: flex; gap: 8px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .hchip { background: rgba(255,255,255,.18); border: 1px solid rgba(255,255,255,.28); padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; }
+  .hero h1 { font-size: clamp(28px, 4.4vw, 46px); line-height: 1.08; margin: 18px 0 10px; font-weight: 800; letter-spacing: -0.03em; max-width: 780px; }
   .hero p.lead { margin: 0; max-width: 720px; font-size: 16px; opacity: .92; }
   .hero-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 26px; position: relative; z-index: 1; }
-  .hstat { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 18px; padding: 14px 16px; backdrop-filter: blur(8px); }
+  .hstat { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.25); border-radius: 18px; padding: 14px 16px; }
   .hstat .v { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .hstat .l { font-size: 12.5px; opacity: .9; }
   @media (max-width: 600px) { .hero { padding: 24px 20px; border-radius: 22px; } .hero-stats { grid-template-columns: 1fr 1fr; } .hstat .v { font-size: 24px; } }
   .demo { background: #fff4d6; color: #6b4b00; border-radius: 12px; padding: 8px 12px; margin-top: 14px; font-weight: 600; position: relative; z-index: 1; }
 
-  /* Sections & cards */
-  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 38px 4px 14px; flex-wrap: wrap; }
+  .section-head { display: flex; align-items: baseline; gap: 12px; margin: 42px 4px 14px; flex-wrap: wrap; }
+  .section-head .num { font-size: 13px; font-weight: 800; color: #fff; background: var(--hero); border-radius: 8px; padding: 2px 8px; }
   .section-head h2 { font-size: 22px; margin: 0; font-weight: 800; letter-spacing: -0.02em; }
-  .section-head p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+  .section-head p { margin: 0 0 0 auto; color: var(--text-secondary); font-size: 14px; }
   .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  @media (max-width: 960px) { .grid3 { grid-template-columns: 1fr; } }
   @media (max-width: 860px) { .grid2 { grid-template-columns: 1fr; } }
+  .stack { margin-top: 16px; }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 22px; padding: 20px 22px; box-shadow: var(--shadow); min-width: 0; }
   .card h3 { font-size: 16px; margin: 0 0 2px; font-weight: 700; }
   .card .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 8px; }
-  .chart { height: 300px; }
-  .list { list-style: none; margin: 10px 0 0; padding: 0; counter-reset: n; }
-  .list li { position: relative; padding: 10px 0 10px 44px; border-top: 1px dashed var(--border); }
+  .chart { height: 320px; }
+  .eyebrow { font-size: 11.5px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 4px; }
+  .list { list-style: none; margin: 8px 0 0; padding: 0; }
+  .list li { padding: 9px 0; border-top: 1px dashed var(--border); font-size: 14.5px; }
   .list li:first-child { border-top: 0; }
-  .list li::before { position: absolute; left: 0; top: 9px; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
-    font-size: 15px; background: var(--accent-soft); }
-  .list.find li::before { content: "🔍"; }
-  .list.recs li { counter-increment: n; }
-  .list.recs li::before { content: counter(n); color: #fff; font-weight: 800; background: var(--hero); }
+  .note { background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 9px 12px; font-size: 13px; margin-top: 10px; }
 
-  /* Viral wall */
+  .reg-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; }
+  @media (max-width: 860px) { .reg-grid { grid-template-columns: 1fr; } }
+  .reg-chart { height: 440px; }
+  .callout { background: var(--hero); color: #fff; border-radius: 22px; padding: 22px; }
+  .callout h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
+  .callout p { margin: 0 0 10px; font-size: 14px; opacity: .96; }
+  .callout a { color: #fff; font-weight: 700; }
+  .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; margin: 6px 0 4px; }
+
   .wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(255px, 1fr)); gap: 16px; }
   .post { background: var(--surface-1); border: 1px solid var(--border); border-radius: 22px; overflow: hidden; box-shadow: var(--shadow);
     display: flex; flex-direction: column; transition: transform .18s ease, box-shadow .18s ease; }
@@ -80,49 +87,40 @@
   .thumb { position: relative; aspect-ratio: 4 / 5; background: var(--hero); overflow: hidden; }
   .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .thumb .ph { position: absolute; inset: 0; display: grid; place-items: center; font-size: 64px; }
-  .thumb .ph span { padding: 18px; color: #fff; font-weight: 800; font-size: 20px; text-align: center; line-height: 1.25; }
-  .rank { position: absolute; top: 12px; left: 12px; background: rgba(20,12,40,.72); color: #fff; font-weight: 800; font-size: 13px;
-    padding: 4px 10px; border-radius: 999px; backdrop-filter: blur(4px); }
-  .views { position: absolute; bottom: 12px; left: 12px; background: #fff; color: #1b1530; font-weight: 800; font-size: 14px;
-    padding: 5px 11px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+  .rank { position: absolute; top: 12px; left: 12px; background: rgba(20,12,40,.72); color: #fff; font-weight: 800; font-size: 13px; padding: 4px 10px; border-radius: 999px; }
+  .views { position: absolute; bottom: 12px; left: 12px; background: #fff; color: #1b1530; font-weight: 800; font-size: 14px; padding: 5px 11px; border-radius: 999px; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
   .pbody { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
   .tags { display: flex; gap: 6px; flex-wrap: wrap; }
   .tag { font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
-  .tag.theme { background: var(--surface-2); color: var(--text-secondary); }
+  .tag.plain { background: var(--surface-2); color: var(--text-secondary); }
   .pdesc { font-weight: 700; font-size: 14.5px; line-height: 1.35; }
   .porig { color: var(--text-secondary); font-size: 12.5px; }
-  .pfoot a { white-space: nowrap; font-weight: 700; }
-  .why { font-size: 13px; background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
-  .why b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 2px; }
+  .hyp { font-size: 13px; background: var(--surface-2); border-radius: 12px; padding: 9px 11px; }
+  .hyp b { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); margin-bottom: 2px; }
   .pfoot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary);
     border-top: 1px solid var(--border); padding-top: 10px; font-variant-numeric: tabular-nums; }
+  .pfoot a { white-space: nowrap; font-weight: 700; }
 
-  /* Regression */
-  .reg-grid { display: grid; grid-template-columns: 1.7fr 1fr; gap: 16px; }
-  @media (max-width: 860px) { .reg-grid { grid-template-columns: 1fr; } }
-  .reg-chart { height: 340px; }
-  .callout { background: var(--hero); color: #fff; border-radius: 22px; padding: 22px; }
-  .callout h3 { margin: 0 0 8px; font-size: 18px; font-weight: 800; }
-  .callout p { margin: 0 0 10px; font-size: 14px; opacity: .95; }
-  .callout a { color: #fff; font-weight: 700; }
-  .big { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .tests { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px; }
+  .test .row { padding: 8px 0; border-top: 1px dashed var(--border); font-size: 14px; }
+  .test .row:first-of-type { border-top: 0; }
+  .test .row span { display: block; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--text-secondary); }
+  .test .row.act span { color: var(--accent); }
 
-  .vs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 860px) { .vs { grid-template-columns: 1fr; } }
-  .vs .card h3 { font-size: 16px; }
   .vs ul { margin: 8px 0 0; padding-left: 0; list-style: none; }
   .vs li { padding: 7px 0 7px 26px; position: relative; border-top: 1px dashed var(--border); font-size: 14px; }
   .vs li:first-child { border-top: 0; }
   .vs .native li::before { content: "•"; position: absolute; left: 8px; color: var(--muted); font-weight: 800; }
   .vs .mine { border: 2px solid transparent; background: linear-gradient(var(--surface-1), var(--surface-1)) padding-box, var(--hero) border-box; }
   .vs .mine li::before { content: "✦"; position: absolute; left: 4px; color: var(--accent); }
+
   table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
   th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
   th { color: var(--text-secondary); font-weight: 600; font-size: 12px; }
   td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   details { margin-top: 6px; } summary { cursor: pointer; color: var(--text-secondary); font-size: 12.5px; }
   .empty { color: var(--text-secondary); padding: 40px 0; text-align: center; }
-  .caveats li { color: var(--text-secondary); margin: 6px 0; } .caveats li b { color: var(--text-primary); }
+  .caveats li { color: var(--text-secondary); margin: 8px 0; } .caveats li b { color: var(--text-primary); }
   .up { color: var(--good); } .down { color: var(--bad); }
   footer { color: var(--text-secondary); font-size: 12.5px; margin: 30px 4px 0; }
   footer b { color: var(--text-primary); }
@@ -132,50 +130,61 @@
 <div class="viz-root"><div class="wrap">
 
   <header class="hero">
-    <div class="chip-row"><span class="hchip" id="handle"></span><span class="hchip">🍜 Food &amp; café reviews · Ho Chi Minh City</span><span class="hchip" id="range"></span></div>
-    <h1>What makes a food post go viral?</h1>
-    <p class="lead">An automated analytics pipeline on my own Threads page: weekly data from the Threads API, a live dashboard,
-      and a regression in R that separates real content drivers from coincidence.</p>
+    <div class="chip-row"><span class="hchip" id="handle"></span><span class="hchip">🍜 Food &amp; café reviews · Ho Chi Minh City</span><span class="hchip" id="source"></span></div>
+    <h1>What drives reach on my Threads page?</h1>
+    <p class="lead" id="lead"></p>
     <div class="hero-stats" id="kpis"></div>
-    <div id="demo" class="demo" hidden>DEMO DATA: simulated posts used to test the pipeline.</div>
+    <div id="banner"></div>
   </header>
 
-  <div class="section-head"><h2>The short version</h2><p>Findings update with every refresh · n = posts behind each claim</p></div>
-  <div class="grid2">
-    <section class="card"><h3>Key findings</h3><ul class="list find" id="findings"></ul></section>
-    <section class="card"><h3>What I'd do next</h3><p class="sub" id="rec_sub"></p><ol class="list recs" id="recs"></ol></section>
+  <div class="section-head"><span class="num">01</span><h2>Executive summary</h2><p>n = posts behind each claim</p></div>
+  <div class="grid3">
+    <section class="card"><div class="eyebrow">What performs well</div><h3>Descriptive</h3><ul class="list" id="perform"></ul></section>
+    <section class="card"><div class="eyebrow">What holds up</div><h3>After controlling for other factors</h3><ul class="list" id="holds"></ul></section>
+    <section class="card"><div class="eyebrow">What to test next</div><h3>Actions, not conclusions</h3><ul class="list" id="next"></ul></section>
   </div>
 
-  <div class="section-head"><h2>🔥 The viral wall</h2><p>Top posts by views, with my read on why each one worked</p></div>
-  <div class="wall" id="wall"></div>
-
   <div id="reg_section">
-    <div class="section-head"><h2>📐 What actually drives reach?</h2><p>One variable at a time vs. all variables together (regression)</p></div>
+    <div class="section-head"><span class="num">02</span><h2>What drives reach?</h2><p>Unadjusted vs. adjusted associations with views</p></div>
     <div class="reg-grid">
-      <section class="card"><h3>Effect on views per post</h3>
-        <p class="sub">Grey = simple comparison. Purple = after controlling for theme, tone, timing and page growth (95% CI). 1× = no effect.</p>
+      <section class="card"><h3>Difference in views per post</h3>
+        <p class="sub">Grey = one factor at a time. Purple = adjusted for all other factors shown (95% CI). Filled = statistically clear (p &lt; 0.05). 0% = no difference.</p>
         <div id="c_reg" class="reg-chart"></div>
         <details><summary>Show data</summary><div id="t_reg"></div></details></section>
       <section class="callout" id="callout"></section>
     </div>
   </div>
 
-  <div class="section-head"><h2>📊 Performance in detail</h2><p>Medians, so a single viral post doesn't distort comparisons</p></div>
+  <div class="section-head"><span class="num">03</span><h2>Content performance &amp; consistency</h2><p>Dot = median · bar = middle 50% of posts (IQR)</p></div>
   <div class="grid2">
-    <section class="card"><h3>Account views per week</h3><p class="sub" id="trend_sub"></p><div id="c_daily" class="chart"></div><details><summary>Show data</summary><div id="t_daily"></div></details></section>
-    <section class="card"><h3>Median views by content theme</h3><p class="sub" id="cat_sub"></p><div id="c_cat" class="chart"></div><details><summary>Show data</summary><div id="t_cat"></div></details></section>
+    <section class="card"><h3>Views by caption type</h3><p class="sub">Hand-classified by writing style · lighter = fewer than 8 posts</p><div id="c_ct" class="chart"></div><details><summary>Show data</summary><div id="t_ct"></div></details></section>
+    <section class="card"><h3>Views by content theme</h3><p class="sub">Hand-tagged themes · lighter = fewer than 8 posts</p><div id="c_cat" class="chart"></div><details><summary>Show data</summary><div id="t_cat"></div></details></section>
   </div>
-  <div class="grid2" style="margin-top:16px">
-    <section class="card"><h3 id="format_title">Median views by format</h3><p class="sub">Short emotional hooks vs. captions listing the venue details</p><div id="c_format" class="chart"></div><details><summary>Show data</summary><div id="t_format"></div></details></section>
-    <section class="card"><h3>When to post</h3><p class="sub">Median views by weekday and time slot (Vietnam time); blank = fewer than 2 posts</p><div id="c_heat" class="chart"></div></section>
-  </div>
-  <div class="grid2" style="margin-top:16px">
-    <section class="card"><h3>What viral posts have in common</h3><p class="sub" id="viral_sub"></p><div id="t_viral"></div></section>
-    <section class="card"><h3>Follower growth</h3><p class="sub">One snapshot per weekly pipeline run</p><div id="c_foll" class="chart"></div><details><summary>Show data</summary><div id="t_foll"></div></details></section>
+  <section class="card stack"><div class="eyebrow">Consistency vs. upside</div><h3>Which themes perform reliably, not just occasionally?</h3><ul class="list" id="consistent"></ul></section>
+
+  <div class="section-head"><span class="num">04</span><h2>Engagement quality</h2><p>Beyond views: what makes people respond?</p></div>
+  <div class="grid2">
+    <section class="card"><h3>Reach vs. conversation by caption type</h3><p class="sub">Median views (x) vs. replies per 1,000 views (y) · bubble size = number of posts</p><div id="c_quality" class="chart"></div></section>
+    <section class="card"><h3>What the numbers say</h3><ul class="list" id="quality"></ul>
+      <div class="note">Promotional posts include sponsored posts with comment-based campaigns, which raise replies by design.</div>
+      <details open><summary>Engagement per 1,000 views (medians)</summary><div id="t_quality"></div></details></section>
   </div>
 
+  <div class="section-head"><span class="num">05</span><h2>Top-performing content</h2><p>What we observe vs. what I hypothesise</p></div>
+  <div class="wall" id="wall"></div>
+
+  <div class="section-head"><span class="num">06</span><h2>Timing &amp; trend</h2><p>Historical patterns, not rules</p></div>
+  <div class="grid2">
+    <section class="card"><h3>When have my posts performed better?</h3><p class="sub">Median views by weekday and slot (Vietnam time) · blank = fewer than 2 posts</p><div id="c_heat" class="chart"></div>
+      <div class="note">⚠️ Most cells hold 2–9 posts, and the regression finds no clear posting-time effect once content is controlled for. Read this as history, not a schedule.</div></section>
+    <section class="card"><h3>Account views per week</h3><p class="sub" id="trend_sub"></p><div id="c_daily" class="chart"></div><details><summary>Show data</summary><div id="t_daily"></div></details></section>
+  </div>
+
+  <div class="section-head"><span class="num">07</span><h2>What to test next</h2><p id="rec_sub"></p></div>
+  <div class="tests" id="tests"></div>
+
   <div id="demo_row" hidden>
-    <div class="section-head"><h2>👥 Who's watching</h2><p>Follower demographics from the Threads API</p></div>
+    <div class="section-head"><span class="num">08</span><h2>Audience</h2><p>Follower demographics from the Threads API</p></div>
     <div class="grid2">
       <section class="card"><h3>Followers by country</h3><div id="c_country" class="chart"></div></section>
       <section class="card"><h3>Followers by age</h3><div id="c_age" class="chart"></div></section>
@@ -183,20 +192,17 @@
   </div>
 
   <div class="section-head"><h2>🧭 How this builds on Threads Insights</h2><p>Same data source, different questions</p></div>
-  <div class="vs">
+  <div class="grid2 vs">
     <section class="card native"><h3>📱 Where it started</h3>
       <p class="sub" style="margin-top:6px">Threads Insights is built for quick, ongoing monitoring: views, interactions, follower growth and top posts.
       I used it regularly, and it raised questions that needed a different kind of analysis.</p>
-      <ul>
-        <li>Insights for <b>day-to-day monitoring</b></li>
-        <li>This project for a <b>deeper look</b> at what to change in my content strategy</li>
-      </ul></section>
+      <ul><li>Insights for <b>day-to-day monitoring</b></li><li>This project for a <b>deeper look</b> at what to change in my content strategy</li></ul></section>
     <section class="card mine"><h3>❓ The questions I added</h3>
       <ul>
-        <li><b>Topic or writing?</b> Every post tagged by theme and caption style, compared with sample sizes</li>
-        <li><b>Real pattern or coincidence?</b> A regression controlling for page growth: the caption-length gap was mostly timing</li>
-        <li><b>What do the hits share?</b> Hook type and a "why it worked" note for each top post</li>
-        <li><b>The longer view:</b> full post history stored, followers tracked weekly</li>
+        <li><b>Topic or writing?</b> Every post tagged by theme and by caption type, compared with sample sizes</li>
+        <li><b>Real pattern or coincidence?</b> A regression that adjusts each factor for the others, including page age</li>
+        <li><b>Reach or conversation?</b> Replies and shares per 1,000 views, not just views</li>
+        <li><b>Reliable or lucky?</b> Medians and spreads per theme, not just averages and top posts</li>
       </ul></section>
   </div>
 
@@ -204,21 +210,22 @@
   <section class="card caveats"><ul id="caveats"></ul></section>
 
   <footer>
-    <p><b>Method.</b> Python pipeline on the official Threads Graph API, refreshed weekly with GitHub Actions and published with GitHub Pages.
+    <p><b>Data.</b> Real post and account data from the official Threads Graph API, pulled weekly by a Python pipeline (GitHub Actions) and published with GitHub Pages.
     <b>Engagement</b> = likes + replies + reposts + quotes + shares; <b>engagement rate</b> = engagement ÷ views; <b>viral tier</b> = top 10% of posts by views.
-    Regression: OLS on log(views) with HC3 robust standard errors; full model in the <a href="threads_regression.html">R report</a>.
-    "Why it worked" notes are the analyst's interpretation.</p>
+    <b>Model:</b> OLS on log(views) with HC3 robust standard errors, reported as % differences; full model, coding rules and robustness checks in the <a href="threads_regression.html">R report</a>.
+    "Hypothesis" notes are the analyst's interpretation, not measured results.</p>
     <p id="generated"></p>
   </footer>
 </div></div>
 
 <script>
-const D = {"demo": false, "generated": "2026-12-15 09:33 UTC", "kpi": {"posts_total": 105, "total_views": 1656168, "median_views": 2931.0, "median_er": 0.022538341853745276, "p90": 26742.40000000001, "viral_n": 11, "top10_share": 0.7324142236777912, "last_post": "30 Oct 2026", "followers": 684, "followers_delta": 0, "followers_since": "2026-12-14"}, "findings": ["Reach is extremely concentrated: the top 10 posts (10%) generated <b>73%<\/b> of all 1,656,168 post views.", "<b>Western Food<\/b> is the strongest theme (median 6,012 views, n=14), 2.8\u00d7 the weakest well-sampled theme, Dessert & Bakery (n=9).", "8 of 11 viral posts come from Asian Food and Western Food.", "<b>Short hook<\/b> captions: median 4,045 views (n=63) vs 2,456 for Info card (\u2605 details) (n=42); 17% vs 0% reach the viral tier.", "Viral posts have short captions (median 32 vs 126 characters) and 82% use emoji (vs 35%).", "Best tested posting window: <b>18-21h<\/b> Vietnam time (median 3,929 views, n=43)."], "caveats": ["<b>Timing confound in caption style.<\/b> Info-card posts are mostly older, from when the page was smaller. Comparing only the period when both styles were used (Jul 2025\u2013Apr 2026): Info card (\u2605 details) median 2,673 (n=32), Short hook median 3,143 (n=37). The typical-post gap shrinks to 1.2\u00d7, so the caption effect shows up mainly in <i>viral outliers<\/i>, not in typical posts.", "<b>Brand & Product engagement rate is 23%<\/b> (10\u00d7 the account median), driven by unusually many replies (49% of its engagement vs 3% account-wide). Two sponsored posts drew far more replies than usual relative to their views, a pattern typical of comment-to-enter campaign mechanics. This is campaign-driven engagement, not organic interest, so it is excluded from content recommendations.", "Groups with fewer than 3 posts are hidden; groups with fewer than 8 are shown in a lighter color and are not used for findings. Heatmap cells with fewer than 2 posts are blank.", "Observational data: these are associations, not causal effects. A controlled posting test is the next step."], "recommendations": ["<b>Lean into savory food, especially Western dishes.<\/b> Western and Asian food produce 8 of 11 viral posts. In the regression, Western Food shows the largest theme effect (~2.7\u00d7 Matcha &amp; Tea) but is only borderline significant, so scale it gradually and keep measuring.", "<b>Write in an emotional, conversational tone.<\/b> Emoji use is the one content signal that survives controls for theme, timing and page growth (~2.2\u00d7 views). The short-hook vs. info-card gap mostly disappears once page growth is controlled for, so caption length alone is not the lever.", "<b>Don't optimise around posting time.<\/b> 18\u201321h looks best in raw medians, but the effect vanishes after controls. Keep one consistent slot for routine, and spend effort on content instead.", "<b>Run a controlled 6-week test.<\/b> Alternate tone (emotional vs. informational) and theme on a fixed schedule to remove the timing confound that observational data can only adjust for.", "<b>Restart a steady posting rhythm<\/b> (e.g. 2 posts per week). Reach depends on a few outliers and grows with page age, so consistent attempts are the most reliable driver."], "rec_date": "14 Dec 2026", "weekly": {"week": ["2025-12-15", "2025-12-22", "2025-12-29", "2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26", "2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23", "2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30", "2026-04-06", "2026-04-13", "2026-04-20", "2026-04-27", "2026-05-04", "2026-05-11", "2026-05-18", "2026-05-25", "2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22", "2026-06-29", "2026-07-06", "2026-07-13", "2026-07-20", "2026-07-27", "2026-08-03", "2026-08-10", "2026-08-17", "2026-08-24", "2026-08-31", "2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"], "views": [9340, 1506, 29993, 3794, 5058, 227084, 12900, 13225, 278051, 5493, 16315, 149115, 17527, 19285, 17304, 45687, 8974, 7927, 8410, 7380, 8500, 7217, 6275, 5300, 227970, 131501, 22641, 10666, 48265, 11107, 8256, 7260, 9698, 9633, 42785, 27430, 45838, 36592, 9660, 6674, 95114, 74929, 9920, 9837, 10659, 44486, 15853, 14692, 15175, 14730, 13073, 10081, 1374]}, "trend": {"views_30": 54433, "delta": -0.38657365668950594}, "followers": {"date": ["2026-12-14", "2026-12-15"], "followers": [684, 684]}, "by_format": {"format": ["Short hook", "Info card (\u2605 details)"], "posts_n": [63, 42], "median_views": [4045.0, 2456.5], "median_er": [0.02216104611149346, 0.02339856955816544], "viral_rate": [0.1746031746031746, 0.0], "low_n": [false, false]}, "format_title": "Median views by caption style", "by_cat": {"category": ["Personal & Interactive", "Western Food", "Brand & Product", "Asian Food", "Date Night & Drinks", "Caf\u00e9 & Brunch", "Matcha & Tea", "Dessert & Bakery"], "posts_n": [5, 14, 3, 26, 6, 18, 24, 9], "median_views": [7265.0, 6011.5, 3985.0, 3822.5, 3511.5, 2808.5, 2305.0, 2134.0], "median_er": [0.02987551867219917, 0.02872898881431694, 0.22722868217054262, 0.021077581951897108, 0.021895114439890735, 0.024097028013461627, 0.022455471934775793, 0.01892744479495268], "viral_rate": [0.2, 0.2857142857142857, 0.0, 0.15384615384615385, 0.0, 0.0, 0.041666666666666664, 0.1111111111111111], "low_n": [true, false, true, false, true, false, false, false]}, "heat": {"z": [[null, null, 3037.0, null, 12679.0, 4109.0, 2206.5], [null, null, null, 74708.5, 2729.0, 1938.0, null], [null, null, null, 26723.5, null, 2287.0, 1558.0], [null, null, null, 2495.5, 4183.0, 8128.5, 25408.5], [null, null, null, null, 6762.0, 3726.0, 2882.0], [null, null, null, null, 1312.0, 2188.5, 4645.0], [null, null, 40203.0, null, null, 3985.0, 2454.0]], "n": [[1, 0, 2, 1, 2, 5, 2], [0, 0, 1, 2, 5, 3, 1], [0, 0, 1, 2, 1, 9, 3], [0, 0, 0, 2, 2, 4, 4], [0, 0, 0, 1, 3, 9, 7], [0, 0, 0, 0, 3, 8, 6], [0, 0, 2, 0, 1, 5, 7]], "x": ["00-06", "06-09", "09-12", "12-15", "15-18", "18-21", "21-24"], "y": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}, "viral_cmp": {"viral": {"Posts": 11, "Median views": 79712.0, "Median engagement rate": 0.028990323371865776, "Median caption length (chars)": 32.0, "Share using emoji": 0.8181818181818182, "Share asking a question": 0.09090909090909091}, "other": {"Posts": 94, "Median views": 2673.0, "Median engagement rate": 0.02248936728030882, "Median caption length (chars)": 126.0, "Share using emoji": 0.35106382978723405, "Share asking a question": 0.010638297872340425}}, "top": [{"date": "2026-02-09", "desc": "Why are the best restaurants always hidden down alleys? (relatable hook)", "text": "Sao m\u1ea5y qu\u00e1n ngon to\u00e0n n\u00fap h\u1ebbm \ud83d\ude2d", "category": "Western Food", "views": 374996, "er": 0.03623771986901193, "link": "https://www.threads.com/@quanhquanquan/post/DUibUeoAb48"}, {"date": "2026-01-20", "desc": "Guess how much this whole table cost (guessing game)", "text": "\u0110o\u00e1n \u0111i b\u00e0n n\u00e0y h\u1ebfc nhiu \ud83d\ude07", "category": "Western Food", "views": 153868, "er": 0.029031377544388698, "link": "https://www.threads.com/@quanhquanquan/post/DTvL3kQAbTz"}, {"date": "2026-06-02", "desc": "Best taco of my life", "text": "\u00d4i taco ngon nh\u1ea5t l\u00f2ng toiii \ud83d\ude2d", "category": "Western Food", "views": 145372, "er": 0.033094406075447814, "link": "https://www.threads.com/@quanhquanquan/post/DZEx1hzkTUa"}, {"date": "2025-10-16", "desc": "\"How many people?\" \"Table for one, please\" (solo-dining humor)", "text": "\u201cD\u1ea1 anh \u0111i m\u1ea5y ng\u01b0\u1eddi \u1ea1?\u201d\n\ud83d\ude42\u200d\u2194\ufe0f Cho m\u00ecnh b\u00e0n 1 ng\u01b0\u1eddi nhen", "category": "Personal & Interactive", "views": 142100, "er": 0.05245601688951443, "link": "https://www.threads.com/@quanhquanquan/post/DP37bCngWom"}, {"date": "2026-06-12", "desc": "Proof of a great meal: plates wiped clean", "text": "Oi minh ch\u1ee9ng cho m\u1ed9t b\u1eefa \u0103n ngon \ud83d\ude0b ch\u00e9n s\u1ea1ch", "category": "Asian Food", "views": 126387, "er": 0.028990323371865776, "link": "https://www.threads.com/@quanhquanquan/post/DZfAaNBnXUL"}, {"date": "2026-09-27", "desc": "So, so good (one-line reaction)", "text": "Ngon qu\u1edb lun \u1edb", "category": "Western Food", "views": 79712, "er": 0.019194098755519872, "link": "https://www.threads.com/@quanhquanquan/post/Ddxq-yQHSTi"}, {"date": "2026-10-02", "desc": "Drenched in sauce (one-word reaction)", "text": "\u0110\u1eabm \ud83e\udd24\ud83e\udd24\ud83e\udd24", "category": "Asian Food", "views": 58172, "er": 0.019098535377845012, "link": "https://www.threads.com/@quanhquanquan/post/Dd_pkPcnXy9"}, {"date": "2026-07-01", "desc": "Craving this right now; found a great spot in District 7", "text": "Tr \u01a1i th\u00e8m b\u1eefa h \ud83d\ude2d k\u00edm \u0111\u01b0\u1ee3c qu\u00e1n ngay qu\u1eadn 7 m\u00e0 siu ngon lun", "category": "Asian Food", "views": 50559, "er": 0.008564251666369984, "link": "https://www.threads.com/@quanhquanquan/post/DaPVzNJkVes"}, {"date": "2026-08-25", "desc": "Fell in love with the ice cream here", "text": "Oiii fall in love v\u1ee9i kem \u1edf \u0111\u00e2y lun \u00e1kkk \ud83c\udf68", "category": "Dessert & Bakery", "views": 47921, "er": 0.022537092297740032, "link": "https://www.threads.com/@quanhquanquan/post/DcdqfsrnRNe"}, {"date": "2026-04-02", "desc": "Do the best matcha caf\u00e9s always hide in alleys like this?", "text": "M\u1ea5y qu\u00e1n matcha ngon hay n\u00fap h\u1ebbm c\u1ee1 n\u00e0y ko \u00e1k \ud83d\ude0b", "category": "Matcha & Tea", "views": 33914, "er": 0.021790411039688623, "link": "https://www.threads.com/@quanhquanquan/post/DWoikFiARcH"}], "cards": [{"id": "17876538633396416", "img": "img/17876538633396416.jpg", "views": 374996, "er": 0.03623771986901193, "shares": 5592, "replies": 76, "date": "Feb 2026", "text": "Sao m\u1ea5y qu\u00e1n ngon to\u00e0n n\u00fap h\u1ebbm \ud83d\ude2d", "desc": "Why are the best restaurants always hidden down alleys? (relatable hook)", "category": "Western Food", "hook": "Relatable question", "why": "Asks a question everyone has wondered about, so people reply with their own hidden-alley spots. The post becomes a conversation, not a review.", "link": "https://www.threads.com/@quanhquanquan/post/DUibUeoAb48"}, {"id": "18372961213092122", "img": "img/18372961213092122.jpg", "views": 153868, "er": 0.029031377544388698, "shares": 1563, "replies": 40, "date": "Jan 2026", "text": "\u0110o\u00e1n \u0111i b\u00e0n n\u00e0y h\u1ebfc nhiu \ud83d\ude07", "desc": "Guess how much this whole table cost (guessing game)", "category": "Western Food", "hook": "Guessing game", "why": "Turns the meal into a guessing game. Guessing a price is the easiest possible reply, so comments pile up early.", "link": "https://www.threads.com/@quanhquanquan/post/DTvL3kQAbTz"}, {"id": "17886319995561034", "img": "img/17886319995561034.jpg", "views": 145372, "er": 0.033094406075447814, "shares": 1748, "replies": 68, "date": "Jun 2026", "text": "\u00d4i taco ngon nh\u1ea5t l\u00f2ng toiii \ud83d\ude2d", "desc": "Best taco of my life", "category": "Western Food", "hook": "Superlative claim", "why": "A bold superlative plus a crying emoji. Strong claims invite agreement or debate, and Western dishes already over-perform.", "link": "https://www.threads.com/@quanhquanquan/post/DZEx1hzkTUa"}, {"id": "18098497900671234", "img": "img/18098497900671234.jpg", "views": 142100, "er": 0.05245601688951443, "shares": 311, "replies": 70, "date": "Oct 2025", "text": "\u201cD\u1ea1 anh \u0111i m\u1ea5y ng\u01b0\u1eddi \u1ea1?\u201d\n\ud83d\ude42\u200d\u2194\ufe0f Cho m\u00ecnh b\u00e0n 1 ng\u01b0\u1eddi nhen", "desc": "\"How many people?\" \"Table for one, please\" (solo-dining humor)", "category": "Personal & Interactive", "hook": "Everyday humor", "why": "A relatable solo-dining moment told as a tiny dialogue. It's about a feeling rather than a restaurant, so it travels beyond food lovers.", "link": "https://www.threads.com/@quanhquanquan/post/DP37bCngWom"}, {"id": "18166833922428174", "img": "img/18166833922428174.jpg", "views": 126387, "er": 0.028990323371865776, "shares": 1069, "replies": 32, "date": "Jun 2026", "text": "Oi minh ch\u1ee9ng cho m\u1ed9t b\u1eefa \u0103n ngon \ud83d\ude0b ch\u00e9n s\u1ea1ch", "desc": "Proof of a great meal: plates wiped clean", "category": "Asian Food", "hook": "Visual payoff", "why": "The photos do the work: empty plates are the proof. The caption only points the viewer to the payoff.", "link": "https://www.threads.com/@quanhquanquan/post/DZfAaNBnXUL"}, {"id": "18138123340544248", "img": "img/18138123340544248.jpg", "views": 79712, "er": 0.019194098755519872, "shares": 425, "replies": 16, "date": "Sep 2026", "text": "Ngon qu\u1edb lun \u1edb", "desc": "So, so good (one-line reaction)", "category": "Western Food", "hook": "One-line reaction", "why": "A one-line reaction that leaves room for the photos. Low effort to read, high appetite appeal.", "link": "https://www.threads.com/@quanhquanquan/post/Ddxq-yQHSTi"}, {"id": "18433444942178916", "img": "img/18433444942178916.jpg", "views": 58172, "er": 0.019098535377845012, "shares": 413, "replies": 15, "date": "Oct 2026", "text": "\u0110\u1eabm \ud83e\udd24\ud83e\udd24\ud83e\udd24", "desc": "Drenched in sauce (one-word reaction)", "category": "Asian Food", "hook": "Sensory reaction", "why": "A single sensory word and drooling emoji. Pure food appeal with nothing to skip.", "link": "https://www.threads.com/@quanhquanquan/post/Dd_pkPcnXy9"}, {"id": "18013342148910396", "img": "img/18013342148910396.jpg", "views": 50559, "er": 0.008564251666369984, "shares": 124, "replies": 27, "date": "Jul 2026", "text": "Tr \u01a1i th\u00e8m b\u1eefa h \ud83d\ude2d k\u00edm \u0111\u01b0\u1ee3c qu\u00e1n ngay qu\u1eadn 7 m\u00e0 siu ngon lun", "desc": "Craving this right now; found a great spot in District 7", "category": "Asian Food", "hook": "Craving + local find", "why": "Pairs a craving with a useful local discovery (District 7), giving nearby followers a reason to save and share.", "link": "https://www.threads.com/@quanhquanquan/post/DaPVzNJkVes"}], "handle": "quanhquanquan", "reg": {"rows": [{"label": "Emotional tone (emoji)", "raw": 2.768681299797082, "ctrl": 2.177665488103224, "lo": 1.182902398981405, "hi": 4.008975704301027, "p": 0.01243825104932554}, {"label": "Western Food vs Matcha & Tea", "raw": 3.7126955030319646, "ctrl": 2.710495024891117, "lo": 0.9483486427243607, "hi": 7.746922333177055, "p": 0.06274129374123626}, {"label": "Short-hook caption", "raw": 2.2608354466858196, "ctrl": 0.5905125636468781, "lo": 0.28371045950016366, "hi": 1.2290878821991653, "p": 0.15899276947473973}, {"label": "Posting 18\u201321h", "raw": 1.1494314947521886, "ctrl": 0.8632175632267353, "lo": 0.5228603796025124, "hi": 1.4251310493818148, "p": 0.5652698104720173}, {"label": "Each month of page age", "raw": 1.1155780742046493, "ctrl": 1.1149708809885939, "lo": 1.0339441909794054, "hi": 1.2023473571381986, "p": 0.00469602798670893}], "r2": 0.29143530173253973, "n": 105}, "low_n": 8, "heat_min": 2, "demographics": {"breakdown": ["country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "age", "age", "age", "age", "age", "age", "age", "gender", "gender", "gender"], "value": ["DE", "BD", "HK", "FI", "TW", "IN", "KR", "FR", "NZ", "SE", "SG", "TH", "AU", "LA", "PH", "VN", "ID", "GB", "PL", "KH", "NL", "CA", "US", "H\u00e0 \u0110\u00f4ng, Hanoi", "Ha Long, Qu\u1ea3ng Ninh Province", "Sydney, New South Wales", "Hue, Th\u1eeba Thi\u00ean\u2013Hu\u1ebf Province", "Huong Ngai, Hanoi", "Da Nang, Da Nang", "Rotterdam, Zuid-Holland", "Seoul, Seoul", "Winnipeg, Manitoba", "Phuong Mao, B\u1eafc Ninh Province", "Pleiku, Gia Lai Province", "Ph\u00fac L\u00fd, Hanoi", "Tuy H\u00f2a, Ph\u00fa Y\u00ean Province", "Ai Mo, Hanoi", "Taoy\u00fcan, Taoyuan City", "Di An, B\u00ecnh D\u01b0\u01a1ng Province", "Ho Chi Minh City, Ho Chi Minh City", "Xinbei, New Taipei City", "Long Xuy\u00ean, An Giang Province", "Long Th\u00e0nh, \u0110\u1ed3ng Nai Province", "Ph\u00f9ng Khoang, Hanoi", "Melbourne, Victoria", "Can Tho, C\u1ea7n Th\u01a1", "Buon Me Thuot, \u0110\u1eafk L\u1eafk Province", "Ben Cat, B\u00ecnh D\u01b0\u01a1ng Province", "Phu Khuong, T\u00e2y Ninh Province", "Toronto, Ontario", "Gia L\u00e2m, Hanoi", "Bi\u00ean H\u00f2a, \u0110\u1ed3ng Nai Province", "Binh Minh, V\u0129nh Long Province", "Frankfurt, Hessen", "Yen Nguu, Hanoi", "Long Dien, B\u00e0 R\u1ecba\u2013V\u0169ng T\u00e0u Province", "Hai Phong, Haiphong", "Thu Dau Mot, B\u00ecnh D\u01b0\u01a1ng Province", "T\u00e2n An, Long An Province", "Phan Thiet, B\u00ecnh Thu\u1eadn Province", "Nha Trang, Kh\u00e1nh H\u00f2a Province", "Vung Tau, B\u00e0 R\u1ecba\u2013V\u0169ng T\u00e0u Province", "Sugar Land, Texas", "\u0110\u00e0 L\u1ea1t, L\u00e2m \u0110\u1ed3ng Province", "Kim Lu, Hanoi", "Hanoi, Hanoi", "Th\u00e1i Nguy\u00ean, Th\u00e1i Nguy\u00ean Province", "Trang Bom, \u0110\u1ed3ng Nai Province", "13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+", "F", "M", "U"], "followers": [4, 1, 1, 1, 4, 3, 3, 1, 1, 1, 1, 2, 10, 1, 1, 639, 2, 2, 1, 1, 2, 4, 6, 2, 2, 3, 2, 1, 9, 2, 1, 1, 2, 1, 4, 1, 2, 2, 18, 455, 1, 2, 3, 5, 5, 2, 3, 4, 1, 1, 2, 14, 2, 2, 3, 1, 5, 6, 3, 2, 3, 5, 1, 3, 2, 20, 1, 2, 6, 271, 314, 79, 18, 2, 2, 447, 146, 99]}, "date_range": ["Jun 2025", "Oct 2026"]};
+const D = {"demo_text": "", "source_text": "Real data \u00b7 Threads API \u00b7 refreshed weekly", "generated": "2026-12-16 09:24 UTC", "kpi": {"posts_total": 105, "total_views": 1655755, "median_views": 2930.0, "median_er": 0.0225568620898515, "p90": 26738.800000000007, "viral_n": 11, "top10_share": 0.732371637108147, "last_post": "30 Oct 2026", "followers": 684, "followers_since": "2026-12-14"}, "perform": ["Reach is concentrated: the top 10 posts (10%) drove <b>73%<\/b> of 1,655,755 post views.", "<b>Emotional hook<\/b> captions have the highest median (8,211 views, n=27); Informational the lowest (2,298, n=44).", "<b>Western Food<\/b> is the strongest well-sampled theme (median 6,010, n=14); Dessert & Bakery the weakest (2,134, n=9)."], "holds": ["<b>Conversational hook vs informational caption<\/b>: associated with +227% views (95% CI +69% to +532%).", "<b>Western Food vs Matcha & Tea<\/b>: associated with +169% views (95% CI +12% to +549%).", "<b>Emoji in caption<\/b>: associated with +90% views (95% CI +3% to +251%).", "No clear association: Asian Food; Posted 18\u201321h; Each month of page age; Caption twice as long; Personal story; Promotional."], "consistent": ["Highest floor: <b>Western Food<\/b>; three in four of its posts reach at least 2,516 views (n=14). Lowest floor: Dessert & Bakery (1,172).", "Biggest upside: <b>Western Food<\/b>; its top quarter of posts starts at 62,374 views, vs 3,548 for Matcha & Tea."], "quality": ["Reach and conversation come from different captions: <b>Emotional hook<\/b> wins views, but <b>Promotional<\/b> posts draw the most replies (1.29 per 1,000 views vs 0.52).", "Most shared per view: <b>Emotional hook<\/b> (5.4 shares per 1,000 views, median)."], "caveats": ["<b>Associations, not causal effects.<\/b> I chose what to post and when, so unobserved factors (photo quality, trending topics) can drive both the content choice and its reach. A controlled posting test is the next step.", "<b>Caption types and themes are my own manual labels<\/b>, assigned from the caption text using written rules (see the R report). A second, blind coder would make them more reliable.", "<b>Exposure time can't be separated from page age.<\/b> All views are measured on the same day, so how long a post has been online and when it was published are perfectly collinear. Older posts have had longer to collect views, which works against finding higher reach for newer posts. From Dec 2026 the pipeline stores weekly view snapshots so future posts can be compared at the same age.", "<b>Small samples.<\/b> 105 posts and 11 viral posts. Groups under 8 posts are shown lighter and not used for findings; heatmap cells with fewer than 2 posts are blank.", "<b>Brand & Product engagement rate is 23%<\/b>, driven by unusually many replies (49% of its engagement vs 3% account-wide). Two sponsored posts drew far more replies than usual relative to their views, a pattern typical of comment-to-enter campaign mechanics. This is campaign-driven engagement, not organic interest, so it is excluded from content recommendations."], "tests": [{"finding": "Conversational hooks (emotional lines, questions) are associated with about 3\u00d7 the views of informational captions, after controls.", "interpretation": "Opening with a feeling or a question may invite people to stop and react, while venue details read like a listing.", "action": "For 6 weeks, alternate hook vs. informational captions on comparable posts (same theme, same time slot) and compare median views at day 7."}, {"finding": "Western Food shows the largest theme association (about +170% vs. Matcha & Tea) but rests on 14 posts with a wide interval.", "interpretation": "Savory, indulgent dishes may travel further than drinks, or a few standout posts may be carrying the result.", "action": "Raise the share of savory dishes without dropping matcha, and track whether the theme's median holds as n grows."}, {"finding": "Promotional and personal-story captions draw more replies per view than hooks, even though hooks win reach.", "interpretation": "Different captions serve different goals: hooks for awareness, stories and prompts for conversation.", "action": "Set a goal for each post (reach or conversation) and judge it on the matching metric, not on views alone."}, {"finding": "Posting time and caption length show no clear association once content is controlled for.", "interpretation": "Earlier 'best time' patterns mostly reflected what was posted at those times.", "action": "Keep a consistent schedule for routine and put the effort into the opening line instead."}], "rec_date": "16 Dec 2026", "revision": "<b>v2, Dec 2026:<\/b> v1 measured caption style with a formatting proxy (captions with \u2605 venue details vs. without) and concluded that the short-caption advantage was mostly a timing effect. After an external review, every caption was hand-classified by writing style instead. With the better measure the conclusion reversed: conversational hooks remain strongly associated with higher reach after all controls, and page age no longer explains the gap. The proxy, not the page's growth, was the problem.", "weekly": {"week": ["2025-12-08", "2025-12-15", "2025-12-22", "2025-12-29", "2026-01-05", "2026-01-12", "2026-01-19", "2026-01-26", "2026-02-02", "2026-02-09", "2026-02-16", "2026-02-23", "2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30", "2026-04-06", "2026-04-13", "2026-04-20", "2026-04-27", "2026-05-04", "2026-05-11", "2026-05-18", "2026-05-25", "2026-06-01", "2026-06-08", "2026-06-15", "2026-06-22", "2026-06-29", "2026-07-06", "2026-07-13", "2026-07-20", "2026-07-27", "2026-08-03", "2026-08-10", "2026-08-17", "2026-08-24", "2026-08-31", "2026-09-07", "2026-09-14", "2026-09-21", "2026-09-28", "2026-10-05", "2026-10-12", "2026-10-19", "2026-10-26", "2026-11-02", "2026-11-09", "2026-11-16", "2026-11-23", "2026-11-30", "2026-12-07", "2026-12-14"], "views": [221, 9340, 1506, 29993, 3794, 5058, 227084, 12900, 13225, 278051, 5493, 16315, 149115, 17527, 19285, 17304, 45687, 8974, 7927, 8410, 7380, 8500, 7217, 6275, 5300, 227970, 131501, 22641, 10666, 48265, 11107, 8256, 7260, 9698, 9633, 42785, 27430, 45838, 36592, 9660, 6674, 95114, 74929, 9920, 9837, 10659, 44486, 15853, 14692, 15175, 14730, 13073, 10081, 851]}, "trend": {"views_30": 56626, "delta": -0.35284571428571426}, "followers": null, "by_cat": {"category": ["Personal & Interactive", "Western Food", "Brand & Product", "Asian Food", "Date Night & Drinks", "Caf\u00e9 & Brunch", "Matcha & Tea", "Dessert & Bakery"], "posts_n": [5, 14, 3, 26, 6, 18, 24, 9], "median_views": [7265.0, 6010.5, 3985.0, 3822.5, 3511.5, 2808.5, 2304.5, 2134.0], "q1": [2508.0, 2516.5, 2834.0, 2176.0, 1966.25, 1706.75, 1770.75, 1172.0], "q3": [7732.0, 62374.0, 4056.5, 11120.5, 4312.75, 3878.25, 3548.25, 16898.0], "median_er": [0.02987551867219917, 0.02872898881431694, 0.22722868217054262, 0.021077581951897108, 0.021895114439890735, 0.024097028013461627, 0.022455471934775793, 0.01892744479495268], "viral_rate": [0.2, 0.2857142857142857, 0.0, 0.15384615384615385, 0.0, 0.0, 0.041666666666666664, 0.1111111111111111], "replies_1k": [0.7974481658692185, 0.4745891176820062, 137.1124031007752, 0.7033349138612297, 1.3496014738274442, 0.2614510076673625, 1.0364836145358702, 0.6798096532970768], "shares_1k": [1.0346611484738748, 8.535624705627043, 2.1802325581395348, 5.413446287561891, 5.213311531762614, 3.0034782624660687, 3.823207443897099, 2.0394289598912305], "reposts_1k": [1.6517549896765313, 1.5449034505325359, 0.0, 0.7836739830495241, 1.279653912154993, 0.9807290636811374, 1.111759938648928, 0.8532423208191127], "low_n": [true, false, true, false, true, false, false, false]}, "by_ct": {"caption_type": ["Question", "Emotional hook", "Promotional", "Personal story", "Informational"], "posts_n": [4, 27, 14, 16, 44], "median_views": [93890.5, 8211.0, 3682.0, 2622.0, 2298.5], "q1": [27251.75, 4359.0, 2336.0, 1928.5, 1406.5], "q3": [209130.5, 37502.5, 4092.25, 3885.75, 3444.0], "median_er": [0.025599555726819802, 0.02330097087378641, 0.022529336939486312, 0.020162652517343102, 0.02270107345641155], "viral_rate": [0.75, 0.2962962962962963, 0.0, 0.0, 0.0], "replies_1k": [0.405274885665931, 0.5161100051611001, 1.2922157789584117, 0.9094976010769502, 0.6996910108590647], "shares_1k": [9.965503631587582, 5.417118093174431, 5.009892007921911, 2.5983393975845104, 4.400189255451847], "reposts_1k": [1.755251564651806, 0.8892445867235783, 1.1135496163982932, 0.4228756757989989, 1.0871556548277457], "low_n": [true, false, false, false, false]}, "heat": {"z": [[null, null, 3036.0, null, 12677.0, 4109.0, 2206.5], [null, null, null, 74701.5, 2729.0, 1938.0, null], [null, null, null, 26661.5, null, 2287.0, 1558.0], [null, null, null, 2495.5, 4183.0, 8128.5, 25406.0], [null, null, null, null, 6762.0, 3726.0, 2882.0], [null, null, null, null, 1312.0, 2188.0, 4644.0], [null, null, 40198.5, null, null, 3985.0, 2454.0]], "n": [[1, 0, 2, 1, 2, 5, 2], [0, 0, 1, 2, 5, 3, 1], [0, 0, 1, 2, 1, 9, 3], [0, 0, 0, 2, 2, 4, 4], [0, 0, 0, 1, 3, 9, 7], [0, 0, 0, 0, 3, 8, 6], [0, 0, 2, 0, 1, 5, 7]], "x": ["00-06", "06-09", "09-12", "12-15", "15-18", "18-21", "21-24"], "y": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]}, "cards": [{"id": "17876538633396416", "img": null, "views": 374921, "er": 0.03623963448299775, "shares": 5592, "date": "Feb 2026", "text": "Sao m\u1ea5y qu\u00e1n ngon to\u00e0n n\u00fap h\u1ebbm \ud83d\ude2d", "desc": "Why are the best restaurants always hidden down alleys? (relatable hook)", "category": "Western Food", "caption_type": "Question", "emoji": true, "chars": 32, "why": "Asks a question everyone has wondered about, so people reply with their own hidden-alley spots. The post becomes a conversation, not a review.", "link": "https://www.threads.com/@quanhquanquan/post/DUibUeoAb48"}, {"id": "18372961213092122", "img": null, "views": 153867, "er": 0.02903806534214614, "shares": 1563, "date": "Jan 2026", "text": "\u0110o\u00e1n \u0111i b\u00e0n n\u00e0y h\u1ebfc nhiu \ud83d\ude07", "desc": "Guess how much this whole table cost (guessing game)", "category": "Western Food", "caption_type": "Question", "emoji": true, "chars": 26, "why": "Turns the meal into a guessing game. Guessing a price is the easiest possible reply, so comments pile up early.", "link": "https://www.threads.com/@quanhquanquan/post/DTvL3kQAbTz"}, {"id": "17886319995561034", "img": null, "views": 145359, "er": 0.033097365832181015, "shares": 1748, "date": "Jun 2026", "text": "\u00d4i taco ngon nh\u1ea5t l\u00f2ng toiii \ud83d\ude2d", "desc": "Best taco of my life", "category": "Western Food", "caption_type": "Emotional hook", "emoji": true, "chars": 30, "why": "A bold superlative plus a crying emoji. Strong claims invite agreement or debate, and Western dishes already over-perform.", "link": "https://www.threads.com/@quanhquanquan/post/DZEx1hzkTUa"}, {"id": "18098497900671234", "img": null, "views": 142083, "er": 0.052462293166670185, "shares": 311, "date": "Oct 2025", "text": "\u201cD\u1ea1 anh \u0111i m\u1ea5y ng\u01b0\u1eddi \u1ea1?\u201d\n\ud83d\ude42\u200d\u2194\ufe0f Cho m\u00ecnh b\u00e0n 1 ng\u01b0\u1eddi nhen", "desc": "\"How many people?\" \"Table for one, please\" (solo-dining humor)", "category": "Personal & Interactive", "caption_type": "Emotional hook", "emoji": true, "chars": 55, "why": "A relatable solo-dining moment told as a tiny dialogue. It's about a feeling rather than a restaurant, so it travels beyond food lovers.", "link": "https://www.threads.com/@quanhquanquan/post/DP37bCngWom"}, {"id": "18166833922428174", "img": null, "views": 126321, "er": 0.028997553850903652, "shares": 1069, "date": "Jun 2026", "text": "Oi minh ch\u1ee9ng cho m\u1ed9t b\u1eefa \u0103n ngon \ud83d\ude0b ch\u00e9n s\u1ea1ch", "desc": "Proof of a great meal: plates wiped clean", "category": "Asian Food", "caption_type": "Emotional hook", "emoji": true, "chars": 45, "why": "The photos do the work: empty plates are the proof. The caption only points the viewer to the payoff.", "link": "https://www.threads.com/@quanhquanquan/post/DZfAaNBnXUL"}, {"id": "18138123340544248", "img": null, "views": 79703, "er": 0.019196266138037463, "shares": 425, "date": "Sep 2026", "text": "Ngon qu\u1edb lun \u1edb", "desc": "So, so good (one-line reaction)", "category": "Western Food", "caption_type": "Emotional hook", "emoji": false, "chars": 14, "why": "A one-line reaction that leaves room for the photos. Low effort to read, high appetite appeal.", "link": "https://www.threads.com/@quanhquanquan/post/Ddxq-yQHSTi"}, {"id": "18433444942178916", "img": null, "views": 58146, "er": 0.01910707529322739, "shares": 413, "date": "Oct 2026", "text": "\u0110\u1eabm \ud83e\udd24\ud83e\udd24\ud83e\udd24", "desc": "Drenched in sauce (one-word reaction)", "category": "Asian Food", "caption_type": "Emotional hook", "emoji": true, "chars": 7, "why": "A single sensory word and drooling emoji. Pure food appeal with nothing to skip.", "link": "https://www.threads.com/@quanhquanquan/post/Dd_pkPcnXy9"}, {"id": "18013342148910396", "img": null, "views": 50435, "er": 0.008585307821949044, "shares": 124, "date": "Jul 2026", "text": "Tr \u01a1i th\u00e8m b\u1eefa h \ud83d\ude2d k\u00edm \u0111\u01b0\u1ee3c qu\u00e1n ngay qu\u1eadn 7 m\u00e0 siu ngon lun", "desc": "Craving this right now; found a great spot in District 7", "category": "Asian Food", "caption_type": "Emotional hook", "emoji": true, "chars": 60, "why": "Pairs a craving with a useful local discovery (District 7), giving nearby followers a reason to save and share.", "link": "https://www.threads.com/@quanhquanquan/post/DaPVzNJkVes"}], "handle": "quanhquanquan", "reg": {"rows": [{"label": "Conversational hook vs informational caption", "raw": 513.9153288135057, "adj": 227.07548982640705, "lo": 69.19004630280723, "hi": 532.2971024768206, "p": 0.00042573839891949016}, {"label": "Western Food vs Matcha & Tea", "raw": 271.3147310873874, "adj": 169.3684876048935, "lo": 11.882860082205893, "hi": 548.5299183559902, "p": 0.02707230124887384}, {"label": "Emoji in caption", "raw": 176.84593767656952, "adj": 89.84053347029923, "lo": 2.6018918270774405, "hi": 251.2550061847565, "p": 0.04116958597619167}, {"label": "Asian Food vs Matcha & Tea", "raw": 100.48319261244237, "adj": 50.02217020225033, "lo": -19.289285178874415, "hi": 178.85580746091935, "p": 0.19968739920211553}, {"label": "Posted 18\u201321h", "raw": 14.951301225011026, "adj": 9.206205004181879, "lo": -31.545655444019783, "hi": 74.21823682297655, "p": 0.7117072007827143}, {"label": "Each month of page age", "raw": 11.556088107488826, "adj": 1.1316115943833305, "lo": -5.363219806957165, "hi": 8.07217704168135, "p": 0.7396843181066555}, {"label": "Caption twice as long", "raw": -30.81736871743903, "adj": -5.909743978035875, "lo": -26.326151294138946, "hi": 20.164433293335815, "p": 0.6254723991633931}, {"label": "Personal story vs informational caption", "raw": 19.740889056333867, "adj": -25.054618348640332, "lo": -62.31721048827945, "hi": 49.055054141386, "p": 0.41098286317568533}, {"label": "Promotional vs informational caption", "raw": 52.44778377970152, "adj": -31.098845244656705, "lo": -66.98974247873105, "hi": 43.81496792507513, "p": 0.32111343941365833}], "r2": 0.47695011534415344, "n": 105}, "low_n": 8, "demographics": {"breakdown": ["country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "country", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "city", "age", "age", "age", "age", "age", "age", "age", "gender", "gender", "gender"], "value": ["DE", "BD", "FI", "HK", "TW", "IN", "KR", "NZ", "FR", "SE", "SG", "TH", "AU", "LA", "PH", "VN", "GB", "ID", "PL", "KH", "NL", "CA", "US", "Ha Long, Qu\u1ea3ng Ninh Province", "H\u00e0 \u0110\u00f4ng, Hanoi", "Sydney, New South Wales", "Hue, Th\u1eeba Thi\u00ean\u2013Hu\u1ebf Province", "Tampere, Pirkanmaa", "Da Nang, Da Nang", "Rotterdam, Zuid-Holland", "T\u00e2y Ninh, T\u00e2y Ninh Province", "Amherst, Massachusetts", "Hainburg, Hessen", "Phuong Mao, B\u1eafc Ninh Province", "Ph\u00fac L\u00fd, Hanoi", "Jakarta, Jakarta", "Ai Mo, Hanoi", "Taoy\u00fcan, Taoyuan City", "L\u00e3ng Ng\u00e2m, B\u1eafc Ninh Province", "Di An, B\u00ecnh D\u01b0\u01a1ng Province", "Ho Chi Minh City, Ho Chi Minh City", "Long Xuy\u00ean, An Giang Province", "Long Th\u00e0nh, \u0110\u1ed3ng Nai Province", "Melbourne, Victoria", "Ph\u00f9ng Khoang, Hanoi", "Offenbach am Main, Hessen", "Can Tho, C\u1ea7n Th\u01a1", "Buon Me Thuot, \u0110\u1eafk L\u1eafk Province", "Ben Cat, B\u00ecnh D\u01b0\u01a1ng Province", "Gia L\u00e2m, Hanoi", "Bi\u00ean H\u00f2a, \u0110\u1ed3ng Nai Province", "Binh Minh, V\u0129nh Long Province", "Frankfurt, Hessen", "Loc Hai, Thanh H\u00f3a Province", "Yen Nguu, Hanoi", "Hai Phong, Haiphong", "Thu Dau Mot, B\u00ecnh D\u01b0\u01a1ng Province", "Phuong Xa, H\u00e0 Nam Province", "T\u00e2n An, Long An Province", "Phan Thiet, B\u00ecnh Thu\u1eadn Province", "Nha Trang, Kh\u00e1nh H\u00f2a Province", "Vung Tau, B\u00e0 R\u1ecba\u2013V\u0169ng T\u00e0u Province", "H\u00f2a B\u00ecnh, H\u01b0ng Y\u00ean Province", "Lai Kh\u00ea, H\u1ea3i D\u01b0\u01a1ng Province", "\u0110\u00e0 L\u1ea1t, L\u00e2m \u0110\u1ed3ng Province", "Kim Lu, Hanoi", "Hanoi, Hanoi", "Trang Bom, \u0110\u1ed3ng Nai Province", "13-17", "18-24", "25-34", "35-44", "45-54", "55-64", "65+", "F", "M", "U"], "followers": [4, 1, 1, 1, 4, 3, 3, 1, 1, 1, 1, 2, 10, 1, 1, 639, 2, 2, 1, 1, 2, 4, 6, 2, 2, 3, 2, 1, 9, 2, 1, 1, 1, 2, 4, 2, 2, 2, 1, 18, 455, 2, 3, 5, 5, 1, 2, 3, 4, 2, 14, 2, 2, 1, 3, 5, 6, 1, 3, 2, 3, 5, 1, 1, 3, 2, 20, 2, 6, 271, 314, 79, 18, 2, 2, 447, 146, 99]}, "date_range": ["Jun 2025", "Oct 2026"]};
 const root = document.querySelector('.viz-root');
 const css = n => getComputedStyle(root).getPropertyValue(n).trim();
 const fmt = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
 const short = v => v == null ? '–' : v >= 1e6 ? (v / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M' : v >= 1e4 ? Math.round(v / 1e3) + 'K' : fmt(v);
 const pct = (v, d = 1) => v == null ? '–' : (v * 100).toFixed(d) + '%';
+const sp = v => (v >= 0 ? '+' : '−') + Math.abs(Math.round(v)) + '%';
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $ = id => document.getElementById(id);
 
@@ -239,20 +246,82 @@ function table(el, cols, rows) {
 }
 const rowsOf = o => o[Object.keys(o)[0]].map((_, i) => Object.fromEntries(Object.keys(o).map(k => [k, o[k][i]])));
 const empty = (el, msg) => $(el).innerHTML = `<div class="empty">${msg}</div>`;
+const logTicks = {tickvals: [300, 1000, 3000, 10000, 30000, 100000, 300000], ticktext: ['300', '1K', '3K', '10K', '30K', '100K', '300K']};
 
-function barChart(el, tEl, data, key) {
-  if (!data || !data[key] || !data[key].length) return empty(el, 'Not enough posts yet (min. 3 per group)');
-  const rows = rowsOf(data);
-  Plotly.newPlot(el, [{type: 'bar', orientation: 'h', y: data[key], x: data.median_views,
-    marker: {color: rows.map(r => r.low_n ? css('--accent-light') : css('--accent'))},
-    text: rows.map(r => `${fmt(r.median_views)} · n=${r.posts_n}${r.low_n ? ' (low n)' : ''}`), textposition: 'outside', cliponaxis: false,
-    textfont: {color: css('--text-primary')}, customdata: rows.map(r => [r.posts_n, pct(r.median_er), pct(r.viral_rate, 0)]),
-    hovertemplate: '<b>%{y}</b><br>Median views: %{x:,.0f}<br>Posts: %{customdata[0]}<br>Median ER: %{customdata[1]}<br>Viral rate: %{customdata[2]}<extra></extra>'}],
-    layout({yaxis: {autorange: 'reversed', automargin: true, gridcolor: 'rgba(0,0,0,0)', ticksuffix: '  '},
-            xaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero'}, margin: {l: 90, r: 120, t: 8, b: 30}}), cfg);
-  table(tEl, [{h: key === 'format' ? 'Group' : 'Theme', f: r => esc(r[key])}, {h: 'Posts', num: 1, f: r => r.posts_n},
-    {h: 'Median views', num: 1, f: r => fmt(r.median_views)}, {h: 'Median ER', num: 1, f: r => pct(r.median_er)},
-    {h: 'Viral rate', num: 1, f: r => pct(r.viral_rate, 0)}], rows);
+// Dot = median, bar = interquartile range, label = median and n
+function iqrChart(el, tEl, data, key, head) {
+  if (!data || !data[key] || !data[key].length) return empty(el, 'Not enough labelled posts yet');
+  const rows = rowsOf(data).sort((a, b) => b.median_views - a.median_views);
+  const y = rows.map(r => `${r[key]}  <span style="font-size:11px">n=${r.posts_n}</span>`);
+  const col = r => r.low_n ? css('--accent-light') : css('--accent');
+  Plotly.newPlot(el, [
+    {type: 'scatter', mode: 'lines', x: rows.flatMap(r => [r.q1, r.q3, null]), y: rows.flatMap((r, i) => [y[i], y[i], null]),
+     line: {color: css('--accent-light'), width: 10}, hoverinfo: 'skip'},
+    {type: 'scatter', mode: 'markers+text', x: rows.map(r => r.median_views), y, text: rows.map(r => short(r.median_views)),
+     textposition: 'top center', textfont: {color: css('--text-primary'), size: 11},
+     marker: {size: 14, color: rows.map(col), line: {color: css('--surface-1'), width: 2}},
+     customdata: rows.map(r => [r.q1, r.q3, r.posts_n, pct(r.viral_rate, 0)]),
+     hovertemplate: '<b>%{y}</b><br>Median %{x:,.0f} views<br>Middle 50%: %{customdata[0]:,.0f}–%{customdata[1]:,.0f}<br>Viral rate: %{customdata[3]}<extra></extra>'}],
+    layout({xaxis: Object.assign({type: 'log', gridcolor: css('--grid'), title: {text: 'Views per post (log scale)', font: {size: 11}}}, logTicks),
+            yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)', automargin: true, ticksuffix: '  '}, margin: {l: 10, r: 20, t: 10, b: 44}}), cfg);
+  table(tEl, [{h: head, f: r => esc(r[key])}, {h: 'Posts', num: 1, f: r => r.posts_n}, {h: 'Median', num: 1, f: r => fmt(r.median_views)},
+    {h: 'Middle 50%', num: 1, f: r => `${fmt(r.q1)}–${fmt(r.q3)}`}, {h: 'Viral rate', num: 1, f: r => pct(r.viral_rate, 0)}], rows);
+}
+
+function renderReg() {
+  const R = D.reg;
+  if (!R || !R.rows.length) { $('reg_section').hidden = true; return; }
+  const rows = R.rows.slice().reverse();               // largest adjusted effect on top
+  const m = v => 1 + v / 100;                           // % difference -> multiplier for the log axis
+  const narrow = root.clientWidth < 640;
+  const shortL = l => l.replace(' vs informational caption', ' vs info').replace(' vs Matcha & Tea', ' vs Matcha')
+    .replace('Conversational hook', 'Hook').replace('Caption twice as long', '2× longer caption').replace('Each month of page age', 'Page age (+1 month)');
+  const y = rows.map(r => narrow ? shortL(r.label) : r.label);
+  const sig = rows.map(r => r.p < 0.05);
+  Plotly.newPlot('c_reg', [
+    {type: 'scatter', mode: 'lines', x: rows.flatMap(r => [m(r.raw), m(r.adj), null]), y: rows.flatMap((r, i) => [y[i], y[i], null]),
+     line: {color: css('--grid'), width: 5}, hoverinfo: 'skip', showlegend: false},
+    {type: 'scatter', mode: 'markers', name: 'One factor at a time', x: rows.map(r => m(r.raw)), y,
+     marker: {size: 11, color: css('--muted'), line: {color: css('--surface-1'), width: 2}},
+     customdata: rows.map(r => sp(r.raw)), hovertemplate: '%{y}<br>Unadjusted: %{customdata}<extra></extra>'},
+    {type: 'scatter', mode: 'markers+text', name: 'Adjusted (95% CI)', x: rows.map(r => m(r.adj)), y,
+     text: rows.map(r => narrow ? '' : sp(r.adj)), textposition: 'top center', textfont: {size: 11, color: css('--text-primary')},
+     error_x: {type: 'data', symmetric: false, array: rows.map(r => m(r.hi) - m(r.adj)), arrayminus: rows.map(r => m(r.adj) - m(r.lo)), color: css('--accent'), thickness: 2, width: 0},
+     marker: {size: 14, color: sig.map(s => s ? css('--accent') : css('--surface-1')), line: {color: css('--accent'), width: 2.5}},
+     customdata: rows.map(r => [sp(r.adj), sp(r.lo), sp(r.hi), r.p.toFixed(3)]),
+     hovertemplate: '<b>%{y}</b><br>Adjusted: %{customdata[0]}<br>95% CI %{customdata[1]} to %{customdata[2]}<br>p = %{customdata[3]}<extra></extra>'}],
+    layout({showlegend: true, legend: {orientation: 'h', y: narrow ? -0.18 : 1.07, x: 0}, margin: {l: 10, r: 14, t: narrow ? 10 : 30, b: narrow ? 70 : 44},
+      xaxis: {type: 'log', gridcolor: css('--grid'), zeroline: false, tickvals: narrow ? [0.5, 1, 2, 4] : [0.33, 0.5, 1, 2, 4, 8],
+              ticktext: narrow ? ['−50%', '0%', '+100%', '+300%'] : ['−67%', '−50%', '0%', '+100%', '+300%', '+700%'],
+              title: {text: 'Difference in views (log scale)', font: {size: 11}}},
+      yaxis: {gridcolor: 'rgba(0,0,0,0)', automargin: true, ticksuffix: '  '},
+      shapes: [{type: 'line', x0: 1, x1: 1, yref: 'paper', y0: 0, y1: 1, line: {color: css('--text-secondary'), width: 1, dash: 'dot'}}]}), cfg);
+  table('t_reg', [{h: 'Factor', f: r => r.label}, {h: 'Unadjusted', num: 1, f: r => sp(r.raw)}, {h: 'Adjusted', num: 1, f: r => sp(r.adj)},
+    {h: '95% CI', num: 1, f: r => `${sp(r.lo)} to ${sp(r.hi)}`}, {h: 'p', num: 1, f: r => r.p.toFixed(3)}], R.rows);
+  const hook = R.rows.find(r => r.label.startsWith('Conversational'));
+  $('callout').innerHTML = `
+    <h3>The headline association</h3>
+    ${hook ? `<div class="big">${sp(hook.adj)}</div><p>more views for <b>conversational hooks</b> (an emotional line or a question) than for informational captions, after adjusting for theme, emoji, caption length, posting time and page age (95% CI ${sp(hook.lo)} to ${sp(hook.hi)}).</p>` : ''}
+    <p style="opacity:.88">An association, not proof of cause: the 6-week test in section 07 is designed to check it. Model R² = ${R.r2.toFixed(2)}, n = ${R.n} posts.</p>
+    ${D.revision ? `<p style="font-size:13px;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px">${D.revision}</p>` : ''}
+    <p><a href="threads_regression.html">Full model, coding rules and robustness checks →</a></p>`;
+}
+
+function renderQuality() {
+  if (!D.by_ct) return empty('c_quality', 'Label caption types to unlock this view');
+  const rows = rowsOf(D.by_ct);
+  Plotly.newPlot('c_quality', [{type: 'scatter', mode: 'markers+text', x: rows.map(r => r.median_views), y: rows.map(r => r.replies_1k),
+    text: rows.map(r => r.caption_type), textposition: 'top center', textfont: {size: 11, color: css('--text-primary')},
+    marker: {size: rows.map(r => 10 + Math.sqrt(r.posts_n) * 5), color: rows.map(r => r.low_n ? css('--accent-light') : css('--accent')), opacity: .9,
+             line: {color: css('--surface-1'), width: 2}},
+    customdata: rows.map(r => [r.posts_n, r.shares_1k]),
+    hovertemplate: '<b>%{text}</b><br>Median views: %{x:,.0f}<br>Replies per 1K views: %{y:.2f}<br>Shares per 1K: %{customdata[1]:.1f}<br>n = %{customdata[0]}<extra></extra>'}],
+    layout({xaxis: Object.assign({type: 'log', gridcolor: css('--grid'), title: {text: 'Median views (log scale)', font: {size: 11}}}, logTicks),
+            yaxis: {gridcolor: css('--grid'), zeroline: false, rangemode: 'tozero', title: {text: 'Replies per 1,000 views', font: {size: 11}}},
+            margin: {l: 56, r: 30, t: 24, b: 44}}), cfg);
+  table('t_quality', [{h: 'Caption type', f: r => esc(r.caption_type)}, {h: 'n', num: 1, f: r => r.posts_n},
+    {h: 'Eng. rate', num: 1, f: r => pct(r.median_er)}, {h: 'Replies', num: 1, f: r => r.replies_1k.toFixed(2)},
+    {h: 'Shares', num: 1, f: r => r.shares_1k.toFixed(1)}, {h: 'Reposts', num: 1, f: r => r.reposts_1k.toFixed(2)}], rows);
 }
 
 function renderWall() {
@@ -262,74 +331,51 @@ function renderWall() {
     <article class="post">
       <div class="thumb">
         ${c.img ? `<img src="${esc(c.img)}" alt="${esc(c.desc || c.text)}" loading="lazy">` : `<div class="ph">${emojiFor(c.category)}</div>`}
-        <span class="rank">#${i + 1}</span><span class="views">👀 ${short(c.views)} views</span>
+        <span class="rank">#${i + 1}</span><span class="views">${short(c.views)} views</span>
       </div>
       <div class="pbody">
-        <div class="tags">${c.hook ? `<span class="tag">${esc(c.hook)}</span>` : ''}${c.category ? `<span class="tag theme">${esc(c.category)}</span>` : ''}</div>
+        <div class="tags">${c.caption_type ? `<span class="tag">${esc(c.caption_type)}</span>` : ''}${c.category ? `<span class="tag plain">${esc(c.category)}</span>` : ''}
+          <span class="tag plain">${c.chars} chars</span>${c.emoji ? '<span class="tag plain">emoji</span>' : ''}</div>
         <div class="pdesc">${esc(c.desc || c.text)}</div>
-        ${c.desc ? `<div class="porig">“${esc(c.text.replace(/\n/g, ' ').slice(0, 90))}”</div>` : ''}
-        ${c.why ? `<div class="why"><b>Why it worked</b>${esc(c.why)}</div>` : ''}
+        ${c.desc ? `<div class="porig">“${esc(c.text.replace(/\n/g, ' ').replace(/^["“”]+|["“”]+$/g, '').slice(0, 90))}”</div>` : ''}
+        ${c.why ? `<div class="hyp"><b>Hypothesis</b>${esc(c.why)}</div>` : ''}
         <div class="pfoot"><span>${c.date} · ER ${pct(c.er)} · ${short(c.shares)} shares</span>${c.link ? `<a href="${esc(c.link)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</div>
       </div>
     </article>`).join('');
 }
 
-function renderReg() {
-  const R = D.reg;
-  if (!R || !R.rows.length) { $('reg_section').hidden = true; return; }
-  const rows = R.rows.slice().reverse();
-  const y = rows.map(r => r.label);
-  const sig = r => r.p < 0.05 ? 'significant' : r.p < 0.1 ? 'borderline' : 'not significant';
-  Plotly.newPlot('c_reg', [
-    {type: 'scatter', mode: 'lines', x: rows.flatMap(r => [r.raw, r.ctrl, null]), y: rows.flatMap(r => [r.label, r.label, null]),
-     line: {color: css('--grid'), width: 6}, hoverinfo: 'skip', showlegend: false},
-    {type: 'scatter', mode: 'markers', name: 'One variable at a time', x: rows.map(r => r.raw), y,
-     marker: {size: 13, color: css('--muted'), line: {color: css('--surface-1'), width: 2}},
-     hovertemplate: '%{y}<br>Simple comparison: %{x:.2f}×<extra></extra>'},
-    {type: 'scatter', mode: 'markers', name: 'After controls (95% CI)', x: rows.map(r => r.ctrl), y,
-     error_x: {type: 'data', symmetric: false, array: rows.map(r => r.hi - r.ctrl), arrayminus: rows.map(r => r.ctrl - r.lo), color: css('--accent'), thickness: 2, width: 0},
-     marker: {size: 15, color: css('--accent'), line: {color: css('--surface-1'), width: 2}},
-     customdata: rows.map(r => [r.lo, r.hi, r.p, sig(r)]),
-     hovertemplate: '<b>%{y}</b><br>After controls: %{x:.2f}×<br>95% CI %{customdata[0]:.2f}–%{customdata[1]:.2f}×<br>p = %{customdata[2]:.3f} (%{customdata[3]})<extra></extra>'}],
-    layout({showlegend: true, legend: {orientation: 'h', y: 1.1, x: 0}, margin: {l: 190, r: 20, t: 30, b: 40},
-      xaxis: {type: 'log', gridcolor: css('--grid'), zeroline: false, tickvals: [0.25, 0.5, 1, 2, 4, 8], ticktext: ['¼×', '½×', '1×', '2×', '4×', '8×'], title: {text: 'Views multiplier (log scale)', font: {size: 12}}},
-      yaxis: {gridcolor: 'rgba(0,0,0,0)', automargin: true},
-      shapes: [{type: 'line', x0: 1, x1: 1, yref: 'paper', y0: 0, y1: 1, line: {color: css('--text-secondary'), width: 1, dash: 'dot'}}]}), cfg);
-  table('t_reg', [{h: 'Variable', f: r => r.label}, {h: 'Simple', num: 1, f: r => r.raw.toFixed(2) + '×'},
-    {h: 'After controls', num: 1, f: r => r.ctrl.toFixed(2) + '×'}, {h: '95% CI', num: 1, f: r => `${r.lo.toFixed(2)}–${r.hi.toFixed(2)}×`},
-    {h: 'p', num: 1, f: r => r.p.toFixed(3)}], R.rows);
-  const get = l => R.rows.find(r => r.label.startsWith(l));
-  const tone = get('Emotional'), hook = get('Short-hook');
-  $('callout').innerHTML = `
-    <h3>The plot twist 🌀</h3>
-    ${hook ? `<p>On its own, a short-hook caption looks like it gets <b>${hook.raw.toFixed(1)}×</b> the views. Once page growth is accounted for, the advantage disappears (<b>${hook.ctrl.toFixed(1)}×</b>, not significant): short hooks simply became common as the page grew.</p>` : ''}
-    ${tone ? `<div class="big">${tone.ctrl.toFixed(1)}×</div><p>views for an emotional, emoji-rich tone: the content signal that survives all controls (p = ${tone.p.toFixed(2)}).</p>` : ''}
-    <p style="opacity:.85">Model explains ${Math.round(R.r2 * 100)}% of the variation in log(views), n = ${R.n} posts. Most reach stays unpredictable, which is normal for viral content.</p>
-    <p><a href="threads_regression.html">Read the full R report →</a></p>`;
-}
-
 function render() {
   const k = D.kpi;
-  $('demo').hidden = !D.demo;
+  if (D.demo_text) $('banner').innerHTML = `<div class="demo">${esc(D.demo_text)}</div>`;
   $('handle').textContent = D.handle ? '@' + D.handle + ' on Threads' : 'Threads';
-  $('range').textContent = `${k.posts_total} posts · ${D.date_range[0]} – ${D.date_range[1]}`;
+  $('source').textContent = D.source_text;
+  $('lead').textContent = `An analysis of ${k.posts_total} food and café posts (${D.date_range[0]} – ${D.date_range[1]}) to understand which content characteristics are associated with higher reach, and what to test next.`;
   $('generated').textContent = `Last refreshed: ${D.generated}`;
   const delta = (v, isPct) => v == null ? '' : `<span class="${v >= 0 ? 'up' : 'down'}">${v >= 0 ? '▲' : '▼'} ${isPct ? pct(Math.abs(v), 0) : fmt(Math.abs(v))}</span>`;
   $('kpis').innerHTML = [
     [short(k.total_views), 'total post views'],
-    [pct(k.top10_share, 0), 'of views from the top 10% of posts'],
-    [fmt(k.viral_n), `viral posts (≥ ${short(k.p90)} views)`],
     [fmt(k.median_views), 'median views per post'],
+    [pct(k.median_er), 'median engagement rate'],
+    [pct(k.top10_share, 0), 'of views from the top 10% of posts'],
     [fmt(k.followers), 'followers'],
   ].map(([v, l]) => `<div class="hstat"><div class="v">${v}</div><div class="l">${l}</div></div>`).join('');
-  $('findings').innerHTML = D.findings.map(s => `<li>${s}</li>`).join('') || '<li>More posts needed.</li>';
-  $('recs').innerHTML = D.recommendations.map(s => `<li>${s}</li>`).join('') || '<li>Add recommendations to data/notes.json</li>';
-  $('rec_sub').textContent = D.rec_date ? `Analyst's recommendations · written ${D.rec_date}` : '';
+  const li = (el, arr, fb) => $(el).innerHTML = arr.map(s => `<li>${s}</li>`).join('') || `<li>${fb}</li>`;
+  li('perform', D.perform, 'More posts needed.');
+  li('holds', D.holds, 'Label posts to run the model.');
+  li('next', D.tests.map(t => t.action), 'Add tests to data/notes.json');
+  li('consistent', D.consistent, 'Tag themes to compare consistency.');
+  li('quality', D.quality, 'Label caption types to compare engagement.');
   $('caveats').innerHTML = D.caveats.map(s => `<li>${s}</li>`).join('');
-  $('cat_sub').textContent = `Themes tagged manually; lighter bars = fewer than ${D.low_n} posts (low confidence)`;
+  $('rec_sub').textContent = D.rec_date ? `Finding → interpretation → action · written ${D.rec_date}` : '';
+  $('tests').innerHTML = D.tests.map((t, i) => `<section class="card test"><div class="eyebrow">Test ${i + 1}</div>
+    <div class="row"><span>Finding</span>${esc(t.finding)}</div><div class="row"><span>Interpretation</span>${esc(t.interpretation)}</div>
+    <div class="row act"><span>Action</span>${esc(t.action)}</div></section>`).join('');
 
-  renderWall();
   renderReg();
+  iqrChart('c_ct', 't_ct', D.by_ct, 'caption_type', 'Caption type');
+  iqrChart('c_cat', 't_cat', D.by_cat, 'category', 'Theme');
+  renderQuality();
+  renderWall();
 
   if (D.weekly) {
     const tr = D.trend;
@@ -339,28 +385,11 @@ function render() {
     table('t_daily', [{h: 'Week starting', f: r => r.week}, {h: 'Views', num: 1, f: r => fmt(r.views)}], rowsOf(D.weekly).reverse());
   } else empty('c_daily', 'No daily data');
 
-  if (D.followers) {
-    Plotly.newPlot('c_foll', [{x: D.followers.date, y: D.followers.followers, type: 'scatter', mode: 'lines+markers',
-      line: {color: css('--accent'), width: 2.5}, marker: {size: 9, color: css('--accent'), line: {color: css('--surface-1'), width: 2}},
-      hovertemplate: '%{x}<br>Followers: %{y:,}<extra></extra>'}], layout({yaxis: {gridcolor: css('--grid'), zeroline: false}}), cfg);
-    table('t_foll', [{h: 'Date', f: r => r.date}, {h: 'Followers', num: 1, f: r => fmt(r.followers)}], rowsOf(D.followers).reverse());
-  } else empty('c_foll', `📈 Tracking started ${k.followers_since || ''}: the line grows with each weekly run`);
-
-  $('format_title').textContent = D.format_title;
-  barChart('c_format', 't_format', D.by_format, 'format');
-  if (D.by_cat) barChart('c_cat', 't_cat', D.by_cat, 'category'); else empty('c_cat', 'Fill in the "category" column in data/tags.csv');
-
   Plotly.newPlot('c_heat', [{type: 'heatmap', z: D.heat.z, x: D.heat.x.map(s => s + 'h'), y: D.heat.y, customdata: D.heat.n,
     colorscale: [[0, css('--seq-lo')], [1, css('--seq-hi')]], xgap: 3, ygap: 3, hoverongaps: false,
     colorbar: {thickness: 10, outlinewidth: 0, tickfont: {color: css('--text-secondary')}},
     hovertemplate: '%{y} %{x}<br>Median views: %{z:,.0f}<br>Posts: %{customdata}<extra></extra>'}],
     layout({yaxis: {autorange: 'reversed', gridcolor: 'rgba(0,0,0,0)'}, xaxis: {gridcolor: 'rgba(0,0,0,0)'}, margin: {l: 44, r: 10, t: 8, b: 36}}), cfg);
-
-  const v = D.viral_cmp.viral, o = D.viral_cmp.other;
-  $('viral_sub').textContent = `Viral tier = posts with ≥ ${fmt(k.p90)} views, vs. all other posts`;
-  const isShare = m => m.startsWith('Share') || m.includes('rate');
-  table('t_viral', [{h: 'Metric', f: r => r}, {h: 'Viral', num: 1, f: r => isShare(r) ? pct(v[r], 0 + r.includes('rate')) : fmt(v[r])},
-    {h: 'Others', num: 1, f: r => isShare(r) ? pct(o[r], 0 + r.includes('rate')) : fmt(o[r])}], Object.keys(v));
 
   if (D.demographics) {
     $('demo_row').hidden = false;
