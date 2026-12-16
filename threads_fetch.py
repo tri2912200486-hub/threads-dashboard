@@ -6,7 +6,8 @@ Outputs (in ./data):
   daily_views.csv        account views per day
   followers_history.csv  follower count snapshot, one row per run (builds history over time)
   demographics.csv       follower breakdown by country / city / age / gender (needs >= 100 followers)
-  tags.csv               created on first run: fill in a content "category" per post (food, cafe, ...)
+  tags.csv               manual labels per post: content "category" and "caption_type" (new posts added blank)
+  post_views_history.csv weekly snapshot of every post's metrics (to compare posts at the same age)
   ../docs/img/<id>.jpg   thumbnails of the top posts, shown as cards on the dashboard
 
 Usage:
@@ -132,14 +133,36 @@ def fetch_demographics():
 
 # ---------- 5. Tag template for manual content categories ----------
 def update_tag_template(posts):
+    """Add new posts to tags.csv with empty labels; existing labels are kept."""
     path = os.path.join(DATA, "tags.csv")
-    old = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False) if os.path.exists(path) else pd.DataFrame(columns=["id", "category", "text_preview"])
+    cols = ["id", "category", "caption_type", "text_preview"]
+    old = (pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False, sep=None, engine="python")
+           if os.path.exists(path) else pd.DataFrame(columns=cols))
+    for c in cols:
+        if c not in old:
+            old[c] = ""
     new = posts.loc[~posts["id"].astype(str).isin(old["id"]), ["id", "text"]].copy()
-    new["category"] = ""
+    new["category"], new["caption_type"] = "", ""
     new["text_preview"] = new["text"].fillna("").str.replace("\n", " ").str.slice(0, 80)
-    out = pd.concat([old, new[["id", "category", "text_preview"]]], ignore_index=True)
-    out.to_csv(path, index=False, quoting=csv.QUOTE_NONNUMERIC, encoding="utf-8-sig")  # BOM so Excel on Mac shows Vietnamese correctly
-    print(f"tags.csv: {len(new)} new posts to categorise")
+    out = pd.concat([old[cols], new[cols]], ignore_index=True)
+    out.to_csv(path, index=False, quoting=csv.QUOTE_NONNUMERIC, encoding="utf-8-sig")  # BOM so Excel on Mac shows Vietnamese
+    print(f"tags.csv: {len(new)} new posts to label (category + caption_type)")
+
+
+def snapshot_post_views(posts):
+    """Append today's lifetime metrics for every post. Over time this gives views at a fixed post age
+    (e.g. day 7), which separates post exposure time from page growth."""
+    path = os.path.join(DATA, "post_views_history.csv")
+    today = date.today().isoformat()
+    cols = ["id", "views", "likes", "replies", "reposts", "quotes", "shares"]
+    snap = posts[[c for c in cols if c in posts]].copy()
+    snap.insert(0, "snapshot_date", today)
+    if os.path.exists(path):
+        hist = pd.read_csv(path, dtype={"id": str})
+        hist = hist[hist["snapshot_date"] != today]
+        snap = pd.concat([hist, snap], ignore_index=True)
+    snap.to_csv(path, index=False)
+    print(f"post_views_history.csv: snapshot for {today}")
 
 
 # ---------- 6. Thumbnails for the top posts (shown as cards on the dashboard) ----------
@@ -201,5 +224,6 @@ if __name__ == "__main__":
     snapshot_followers()
     fetch_demographics()
     update_tag_template(posts)
+    snapshot_post_views(posts)
     fetch_top_images(posts)
     print("Done. Now run: python build_dashboard.py")
