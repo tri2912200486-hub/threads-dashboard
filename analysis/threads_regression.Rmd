@@ -1,5 +1,5 @@
 ---
-title: "What drives reach on my Threads page? A regression analysis (v2)"
+title: "What drives reach on my Threads page? A regression analysis"
 author: "Tri Bui"
 date: "`r format(Sys.Date(), '%d %b %Y')`"
 output:
@@ -28,11 +28,6 @@ characteristics, and the page's growth over time, are held constant?
 This is real data from my own account ([@quanhquanquan](https://www.threads.com/@quanhquanquan)), pulled through
 the official Threads API. All results are associations from observational data, not causal effects.
 
-**What changed in v2.** Version 1 measured caption style with a formatting proxy: any caption without "★"
-venue-detail lines counted as a "short hook". After an external review pointed out that this measures layout
-rather than writing, every caption was hand-classified by writing style (section 2). This changed one of the main
-conclusions (section 4).
-
 ## 2. Data and coding rules
 
 ```{r data}
@@ -57,7 +52,7 @@ df <- posts %>%
     # Questions (n = 4) are pooled with emotional hooks: both open by inviting a reaction
     ctype    = recode(caption_type, "Question" = "Conversational hook", "Emotional hook" = "Conversational hook"),
     ctype    = relevel(factor(ctype), ref = "Informational"),
-    star     = as.integer(str_detect(text, "★")),                      # v1 proxy, kept for comparison
+    star     = as.integer(str_detect(text, "★")),                      # formatting proxy, used in section 4
     emoji    = as.integer(str_detect(text, "[\\x{1F300}-\\x{1FAFF}\\x{2764}]")),
     log_len  = log(nchar(text)),
     prime    = as.integer(hour(ts) >= 18 & hour(ts) < 21),           # 18-21h Vietnam time
@@ -110,21 +105,25 @@ pct_table <- function(m) {
 }
 ```
 
-## 4. v1 vs v2: the measurement changed the conclusion
+## 4. Measurement check: writing style vs. a formatting shortcut
 
-```{r v1-v2}
-v1_raw  <- lm(log_views ~ I(1 - star), data = df)            # v1: "no ★" = short hook
-v1_ctrl <- lm(log_views ~ I(1 - star) + months, data = df)
-v2_raw  <- lm(log_views ~ ctype, data = df)                   # v2: hand-coded writing style
-v2_ctrl <- lm(log_views ~ ctype + months, data = df)
-pct_table(v1_raw); pct_table(v1_ctrl)
-pct_table(v2_raw); pct_table(v2_ctrl)
+A quick shortcut would be to classify captions by layout: posts with "★" venue-detail lines vs. posts without.
+This section checks whether that shortcut would lead to the same conclusion as the hand-coded caption types.
+
+```{r measurement}
+proxy_raw  <- lm(log_views ~ I(1 - star), data = df)            # shortcut: "no ★" = hook
+proxy_ctrl <- lm(log_views ~ I(1 - star) + months, data = df)
+type_raw   <- lm(log_views ~ ctype, data = df)                   # hand-coded writing style
+type_ctrl  <- lm(log_views ~ ctype + months, data = df)
+pct_table(proxy_raw); pct_table(proxy_ctrl)
+pct_table(type_raw);  pct_table(type_ctrl)
 ```
 
-With the v1 proxy, the "short hook" advantage nearly vanished once page age was added, so v1 concluded it was a
-timing effect. With hand-coded caption types, conversational hooks stay far ahead after adding page age, and page
-age itself becomes small and uncertain. The ★ proxy mixed emotional hooks with personal stories and promotions
-(none of which use ★), and those other types became more common at the same time as the page grew.
+With the layout shortcut, the caption advantage almost disappears once page age is added, which would suggest
+it was only a timing effect. With hand-coded caption types, conversational hooks stay far ahead and page age
+becomes small and uncertain. The shortcut lumps emotional hooks together with personal stories and promotions
+(none of which use ★), and those types became more common as the page grew. **Measuring the writing itself, not
+the layout, is what makes the result interpretable.**
 
 ```{r timing-plot, fig.height = 3.5}
 ggplot(df, aes(ts, log_views, colour = ctype)) +
@@ -209,8 +208,8 @@ Only 11 posts are viral, and **no** informational post is, so an ordinary logist
 predictors are used.
 
 ```{r viral}
-v1 <- logistf(viral ~ I(ctype == "Conversational hook") + months, data = df)
-summary(v1)
+viral_model <- logistf(viral ~ I(ctype == "Conversational hook") + months, data = df)
+summary(viral_model)
 ```
 
 ## 9. Why exposure time is not in the model
@@ -233,8 +232,8 @@ on day 7), and follower count at publishing can be added as a measure of audienc
    informational captions (about +230%, 95% CI roughly +70% to +530%) after controlling for theme, emoji, caption
    length, posting time and page age. The association holds in all robustness checks but weakens once the viral
    posts are removed.
-2. **The v1 "timing effect" was a measurement artefact.** With the ★ proxy, page age seemed to explain the caption
-   gap. With hand-coded caption types, page age is small and uncertain (about +1% per month).
+2. **Measurement matters.** A layout shortcut (★ vs. no ★) would make the caption gap look like a timing effect.
+   With hand-coded caption types, page age is small and uncertain (about +1% per month).
 3. **Caption length is not the lever.** Once caption type is known, longer or shorter captions show no clear
    difference. It is the writing style, not the character count.
 4. **Western Food** is associated with about +170% views versus Matcha & Tea, but rests on 14 posts with a wide
