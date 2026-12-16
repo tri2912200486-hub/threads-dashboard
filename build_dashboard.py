@@ -298,7 +298,6 @@ def build(folder, demo=False):
         "generated": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
         "kpi": kpi, "perform": perform, "holds": holds, "consistent": consistent, "quality": quality, "caveats": caveats,
         "tests": notes.get("tests", []), "rec_date": notes.get("recommendations_as_of", ""),
-        "revision": notes.get("revision_note", ""),
         "weekly": weekly, "trend": trend,
         "followers": None if foll is None or len(foll) < 2 else foll.to_dict("list"),
         "by_cat": None if by_cat is None else by_cat.to_dict("list"),

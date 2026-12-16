@@ -303,7 +303,6 @@ function renderReg() {
     <h3>The headline association</h3>
     ${hook ? `<div class="big">${sp(hook.adj)}</div><p>more views for <b>conversational hooks</b> (an emotional line or a question) than for informational captions, after adjusting for theme, emoji, caption length, posting time and page age (95% CI ${sp(hook.lo)} to ${sp(hook.hi)}).</p>` : ''}
     <p style="opacity:.88">An association, not proof of cause: the 6-week test in section 07 is designed to check it. Model R² = ${R.r2.toFixed(2)}, n = ${R.n} posts.</p>
-    ${D.revision ? `<p style="font-size:13px;background:rgba(255,255,255,.14);border-radius:12px;padding:10px 12px">${D.revision}</p>` : ''}
     <p><a href="threads_regression.html">Full model, coding rules and robustness checks →</a></p>`;
 }
 

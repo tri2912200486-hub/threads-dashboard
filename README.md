@@ -22,11 +22,6 @@ All data is real (my own account, via the official Threads API). Results are ass
 | **Caption length, posting time, page age** | Shorter captions and 18–21h look better | No clear association after controls |
 | **Engagement quality** | Hooks win views and shares per view | Promotional and personal-story captions draw more replies per view |
 
-**What changed in v2 (Dec 2026).** Version 1 measured caption style with a formatting proxy (captions with "★" venue
-details vs. without) and concluded that the short-caption advantage was mostly a timing effect. After an external review,
-every caption was hand-classified by writing style. With the better measure, the conclusion reversed: conversational hooks
-stay strongly associated with reach after all controls, and page age no longer explains the gap.
-
 ## What to test next
 1. **Hook vs. informational captions:** alternate them for 6 weeks on comparable posts (same theme and time slot) and compare views at day 7.
 2. **More savory dishes:** raise their share without dropping matcha, and track whether Western Food's median holds as n grows.
