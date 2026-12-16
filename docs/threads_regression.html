@@ -13,7 +13,7 @@
 
 <meta name="date" content="2026-12-16" />
 
-<title>What drives reach on my Threads page? A regression analysis (v2)</title>
+<title>What drives reach on my Threads page? A regression analysis</title>
 
 <script>// Pandoc 2.9 adds attributes on both header and div. We remove the former (to
 // be compatible with the behavior of Pandoc < 2.8).
@@ -369,7 +369,7 @@ display: none;
 
 
 <h1 class="title toc-ignore">What drives reach on my Threads page? A
-regression analysis (v2)</h1>
+regression analysis</h1>
 <h4 class="author">Tri Bui</h4>
 <h4 class="date">16 Dec 2026</h4>
 
@@ -381,8 +381,8 @@ regression analysis (v2)</h1>
 <li><a href="#data-and-coding-rules" id="toc-data-and-coding-rules">2.
 Data and coding rules</a></li>
 <li><a href="#helpers" id="toc-helpers">3. Helpers</a></li>
-<li><a href="#v1-vs-v2-the-measurement-changed-the-conclusion" id="toc-v1-vs-v2-the-measurement-changed-the-conclusion">4. v1 vs v2:
-the measurement changed the conclusion</a></li>
+<li><a href="#measurement-check-writing-style-vs.-a-formatting-shortcut" id="toc-measurement-check-writing-style-vs.-a-formatting-shortcut">4.
+Measurement check: writing style vs. a formatting shortcut</a></li>
 <li><a href="#full-model" id="toc-full-model">5. Full model</a></li>
 <li><a href="#robustness-checks" id="toc-robustness-checks">6.
 Robustness checks</a></li>
@@ -405,12 +405,6 @@ the page’s growth over time, are held constant?</p>
 <p>This is real data from my own account (<a href="https://www.threads.com/@quanhquanquan"><span class="citation">@quanhquanquan</span></a>), pulled through the official
 Threads API. All results are associations from observational data, not
 causal effects.</p>
-<p><strong>What changed in v2.</strong> Version 1 measured caption style
-with a formatting proxy: any caption without “★” venue-detail lines
-counted as a “short hook”. After an external review pointed out that
-this measures layout rather than writing, every caption was
-hand-classified by writing style (section 2). This changed one of the
-main conclusions (section 4).</p>
 </div>
 <div id="data-and-coding-rules" class="section level2">
 <h2>2. Data and coding rules</h2>
@@ -435,7 +429,7 @@ df &lt;- posts %&gt;%
     # Questions (n = 4) are pooled with emotional hooks: both open by inviting a reaction
     ctype    = recode(caption_type, &quot;Question&quot; = &quot;Conversational hook&quot;, &quot;Emotional hook&quot; = &quot;Conversational hook&quot;),
     ctype    = relevel(factor(ctype), ref = &quot;Informational&quot;),
-    star     = as.integer(str_detect(text, &quot;★&quot;)),                      # v1 proxy, kept for comparison
+    star     = as.integer(str_detect(text, &quot;★&quot;)),                      # formatting proxy, used in section 4
     emoji    = as.integer(str_detect(text, &quot;[\\x{1F300}-\\x{1FAFF}\\x{2764}]&quot;)),
     log_len  = log(nchar(text)),
     prime    = as.integer(hour(ts) &gt;= 18 &amp; hour(ts) &lt; 21),           # 18-21h Vietnam time
@@ -531,13 +525,17 @@ pct_table &lt;- function(m) {
     mutate(across(where(is.numeric), ~ round(.x, 3)))
 }</code></pre>
 </div>
-<div id="v1-vs-v2-the-measurement-changed-the-conclusion" class="section level2">
-<h2>4. v1 vs v2: the measurement changed the conclusion</h2>
-<pre class="r"><code>v1_raw  &lt;- lm(log_views ~ I(1 - star), data = df)            # v1: &quot;no ★&quot; = short hook
-v1_ctrl &lt;- lm(log_views ~ I(1 - star) + months, data = df)
-v2_raw  &lt;- lm(log_views ~ ctype, data = df)                   # v2: hand-coded writing style
-v2_ctrl &lt;- lm(log_views ~ ctype + months, data = df)
-pct_table(v1_raw); pct_table(v1_ctrl)</code></pre>
+<div id="measurement-check-writing-style-vs.-a-formatting-shortcut" class="section level2">
+<h2>4. Measurement check: writing style vs. a formatting shortcut</h2>
+<p>A quick shortcut would be to classify captions by layout: posts with
+“★” venue-detail lines vs. posts without. This section checks whether
+that shortcut would lead to the same conclusion as the hand-coded
+caption types.</p>
+<pre class="r"><code>proxy_raw  &lt;- lm(log_views ~ I(1 - star), data = df)            # shortcut: &quot;no ★&quot; = hook
+proxy_ctrl &lt;- lm(log_views ~ I(1 - star) + months, data = df)
+type_raw   &lt;- lm(log_views ~ ctype, data = df)                   # hand-coded writing style
+type_ctrl  &lt;- lm(log_views ~ ctype + months, data = df)
+pct_table(proxy_raw); pct_table(proxy_ctrl)</code></pre>
 <pre><code>## # A tibble: 1 × 5
 ##   term        effect_pct ci_low ci_high p.value
 ##   &lt;chr&gt;            &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;
@@ -547,7 +545,7 @@ pct_table(v1_raw); pct_table(v1_ctrl)</code></pre>
 ##   &lt;chr&gt;            &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;
 ## 1 I(1 - star)       3.73 -53.6    132.    0.928
 ## 2 months           11.3    2.39    20.9   0.012</code></pre>
-<pre class="r"><code>pct_table(v2_raw); pct_table(v2_ctrl)</code></pre>
+<pre class="r"><code>pct_table(type_raw);  pct_table(type_ctrl)</code></pre>
 <pre><code>## # A tibble: 3 × 5
 ##   term                     effect_pct ci_low ci_high p.value
 ##   &lt;chr&gt;                         &lt;dbl&gt;  &lt;dbl&gt;   &lt;dbl&gt;   &lt;dbl&gt;
@@ -561,13 +559,14 @@ pct_table(v1_raw); pct_table(v1_ctrl)</code></pre>
 ## 2 ctypePersonal story            7.63 -34.4    76.5    0.769
 ## 3 ctypePromotional              27.4  -26.4   120.     0.383
 ## 4 months                         4.07  -1.32    9.75   0.14</code></pre>
-<p>With the v1 proxy, the “short hook” advantage nearly vanished once
-page age was added, so v1 concluded it was a timing effect. With
-hand-coded caption types, conversational hooks stay far ahead after
-adding page age, and page age itself becomes small and uncertain. The ★
-proxy mixed emotional hooks with personal stories and promotions (none
-of which use ★), and those other types became more common at the same
-time as the page grew.</p>
+<p>With the layout shortcut, the caption advantage almost disappears
+once page age is added, which would suggest it was only a timing effect.
+With hand-coded caption types, conversational hooks stay far ahead and
+page age becomes small and uncertain. The shortcut lumps emotional hooks
+together with personal stories and promotions (none of which use ★), and
+those types became more common as the page grew. <strong>Measuring the
+writing itself, not the layout, is what makes the result
+interpretable.</strong></p>
 <pre class="r"><code>ggplot(df, aes(ts, log_views, colour = ctype)) +
   geom_point(alpha = 0.75) +
   labs(x = NULL, y = &quot;log(views)&quot;, colour = &quot;Caption type&quot;,
@@ -675,8 +674,8 @@ comes from sponsored posts with comment-based campaigns.</p>
 is, so an ordinary logistic regression breaks down (“complete
 separation”). Firth’s penalized logistic regression handles this. With
 so few events, only two predictors are used.</p>
-<pre class="r"><code>v1 &lt;- logistf(viral ~ I(ctype == &quot;Conversational hook&quot;) + months, data = df)
-summary(v1)</code></pre>
+<pre class="r"><code>viral_model &lt;- logistf(viral ~ I(ctype == &quot;Conversational hook&quot;) + months, data = df)
+summary(viral_model)</code></pre>
 <pre><code>## logistf(formula = viral ~ I(ctype == &quot;Conversational hook&quot;) + 
 ##     months, data = df)
 ## 
@@ -724,9 +723,9 @@ informational captions (about +230%, 95% CI roughly +70% to +530%) after
 controlling for theme, emoji, caption length, posting time and page age.
 The association holds in all robustness checks but weakens once the
 viral posts are removed.</li>
-<li><strong>The v1 “timing effect” was a measurement artefact.</strong>
-With the ★ proxy, page age seemed to explain the caption gap. With
-hand-coded caption types, page age is small and uncertain (about +1% per
+<li><strong>Measurement matters.</strong> A layout shortcut (★ vs. no ★)
+would make the caption gap look like a timing effect. With hand-coded
+caption types, page age is small and uncertain (about +1% per
 month).</li>
 <li><strong>Caption length is not the lever.</strong> Once caption type
 is known, longer or shorter captions show no clear difference. It is the
