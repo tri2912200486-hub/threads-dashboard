@@ -6,8 +6,8 @@ country,FI,1
 country,TW,4
 country,IN,3
 country,KR,3
-country,FR,1
 country,NZ,1
+country,FR,1
 country,SE,1
 country,SG,1
 country,TH,2
@@ -22,50 +22,50 @@ country,KH,1
 country,NL,2
 country,CA,4
 country,US,6
-city,"Hà Đông, Hanoi",2
 city,"Ha Long, Quảng Ninh Province",2
+city,"Hà Đông, Hanoi",2
 city,"Sydney, New South Wales",3
 city,"Hue, Thừa Thiên–Huế Province",2
-city,"Huong Ngai, Hanoi",1
 city,"Da Nang, Da Nang",9
+city,"Huong Canh, Vĩnh Phúc Province",1
+city,"Hong Kong, Hong Kong",1
 city,"Rotterdam, Zuid-Holland",2
-city,"Seoul, Seoul",1
-city,"Winnipeg, Manitoba",1
 city,"Phuong Mao, Bắc Ninh Province",2
 city,"Pleiku, Gia Lai Province",1
 city,"Phúc Lý, Hanoi",4
-city,"Tuy Hòa, Phú Yên Province",1
 city,"Ai Mo, Hanoi",2
 city,"Taoyüan, Taoyuan City",2
 city,"Di An, Bình Dương Province",18
 city,"Ho Chi Minh City, Ho Chi Minh City",455
-city,"Xinbei, New Taipei City",1
+city,"Tràm Chim, Đồng Tháp Province",1
 city,"Long Xuyên, An Giang Province",2
-city,"Long Thành, Đồng Nai Province",3
+city,"Long Thành, Đồng Nai Province",4
 city,"Phùng Khoang, Hanoi",5
 city,"Melbourne, Victoria",5
+city,"Bao Loc, Lâm Đồng Province",1
+city,"Bac Quang, Hà Giang Province",1
 city,"Can Tho, Cần Thơ",2
 city,"Buon Me Thuot, Đắk Lắk Province",3
 city,"Ben Cat, Bình Dương Province",4
-city,"Phu Khuong, Tây Ninh Province",1
-city,"Toronto, Ontario",1
 city,"Gia Lâm, Hanoi",2
-city,"Biên Hòa, Đồng Nai Province",14
+city,"Tuyên Quang, Tuyên Quang Province",1
+city,"Biên Hòa, Đồng Nai Province",13
 city,"Binh Minh, Vĩnh Long Province",2
 city,"Frankfurt, Hessen",2
 city,"Yen Nguu, Hanoi",3
-city,"Long Dien, Bà Rịa–Vũng Tàu Province",1
 city,"Hai Phong, Haiphong",5
 city,"Thu Dau Mot, Bình Dương Province",6
+city,"Ulricehamn, Västra Götaland County",1
 city,"Tân An, Long An Province",3
 city,"Phan Thiet, Bình Thuận Province",2
 city,"Nha Trang, Khánh Hòa Province",3
 city,"Vung Tau, Bà Rịa–Vũng Tàu Province",5
-city,"Sugar Land, Texas",1
-city,"Đà Lạt, Lâm Đồng Province",3
-city,"Kim Lu, Hanoi",2
+city,"Ba To, Quảng Ngãi Province",1
+city,"Lai Khê, Hải Dương Province",1
+city,"Huong Thuy, Thừa Thiên–Huế Province",1
+city,"Đà Lạt, Lâm Đồng Province",4
 city,"Hanoi, Hanoi",20
-city,"Thái Nguyên, Thái Nguyên Province",1
+city,"Huyen Chau Thanh, Kiên Giang Province",1
 city,"Trang Bom, Đồng Nai Province",2
 age,13-17,6
 age,18-24,271
