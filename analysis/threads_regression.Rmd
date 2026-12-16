@@ -1,5 +1,5 @@
 ---
-title: "What drives reach on my Threads page? A regression analysis"
+title: "What drives reach on my Threads page? A regression analysis (v2)"
 author: "Tri Bui"
 date: "`r format(Sys.Date(), '%d %b %Y')`"
 output:
@@ -10,139 +10,248 @@ output:
 
 ```{r setup, include = FALSE}
 knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
-# install.packages(c("tidyverse", "sandwich", "lmtest", "broom", "logistf"))
+# install.packages(c("tidyverse", "sandwich", "lmtest", "broom", "logistf", "quantreg"))
 library(tidyverse)
 library(lubridate)
 library(sandwich)  # robust standard errors
 library(lmtest)    # coeftest() with robust SEs
 library(broom)
 library(logistf)   # Firth logistic regression (works when a group has zero events)
+library(quantreg)  # median regression for a robustness check
 ```
 
 ## 1. Question
 
-The dashboard shows that short "hook" captions, emoji, savory-food themes and the 18–21h slot go together with
-higher reach. But these were compared **one at a time**. Several of them changed over time together with the
-page's growth, so a simple comparison can mix up their effects.
+Which content characteristics are **associated with higher reach** on my Threads page once the other
+characteristics, and the page's growth over time, are held constant?
 
-**Question:** which content choices are still linked to more views **after controlling for each other and for
-the page's growth over time?**
+This is real data from my own account ([@quanhquanquan](https://www.threads.com/@quanhquanquan)), pulled through
+the official Threads API. All results are associations from observational data, not causal effects.
 
-## 2. Data
+**What changed in v2.** Version 1 measured caption style with a formatting proxy: any caption without "★"
+venue-detail lines counted as a "short hook". After an external review pointed out that this measures layout
+rather than writing, every caption was hand-classified by writing style (section 2). This changed one of the main
+conclusions (section 4).
+
+## 2. Data and coding rules
 
 ```{r data}
-posts <- read_csv("../data/posts.csv", col_types = cols(id = col_character()))
-# tags.csv may have been re-saved by Excel: handle ";" separators and a BOM in the header
-first_line <- readLines("../data/tags.csv", n = 1, encoding = "UTF-8", warn = FALSE)
+data_dir <- if (dir.exists("data")) "data" else "../data"   # knit from the project root or from analysis/
+posts <- read_csv(file.path(data_dir, "posts.csv"), col_types = cols(id = col_character()))
+first_line <- readLines(file.path(data_dir, "tags.csv"), n = 1, encoding = "UTF-8", warn = FALSE)
 tag_delim  <- if (str_count(first_line, ";") > str_count(first_line, ",")) ";" else ","
-tags <- read_delim("../data/tags.csv", delim = tag_delim,
+tags <- read_delim(file.path(data_dir, "tags.csv"), delim = tag_delim,
                    col_types = cols(.default = col_character())) %>%
   rename_with(~ str_remove_all(.x, '^﻿|"') %>% str_trim())
-stopifnot(all(c("id", "category") %in% names(tags)))  # clear error if the file is still malformed
+stopifnot(all(c("id", "category", "caption_type") %in% names(tags)))
 
 df <- posts %>%
-  inner_join(select(tags, id, category), by = "id") %>%
+  inner_join(select(tags, id, category, caption_type), by = "id") %>%
+  filter(category != "", caption_type != "") %>%
   mutate(
-    ts      = with_tz(ymd_hms(timestamp), "Asia/Ho_Chi_Minh"),
+    ts       = with_tz(ymd_hms(timestamp), "Asia/Ho_Chi_Minh"),
     # Themes with < 8 posts are pooled into "Other" so each coefficient rests on enough data
-    theme   = if_else(category %in% c("Western Food", "Asian Food", "Café & Brunch",
-                                      "Matcha & Tea", "Dessert & Bakery"), category, "Other"),
-    theme   = relevel(factor(theme), ref = "Matcha & Tea"),   # baseline = most-posted theme
-    hook    = as.integer(!str_detect(text, "★")),            # 1 = short hook, 0 = info card
-    emoji   = as.integer(str_detect(text, "[\\x{1F300}-\\x{1FAFF}\\x{2764}]")),
-    prime   = as.integer(hour(ts) >= 18 & hour(ts) < 21),     # 18-21h Vietnam time
-    months  = as.numeric(difftime(ts, min(ts), units = "days")) / 30.4,  # page age at posting
+    theme    = if_else(category %in% c("Western Food", "Asian Food", "Café & Brunch",
+                                       "Matcha & Tea", "Dessert & Bakery"), category, "Other"),
+    theme    = relevel(factor(theme), ref = "Matcha & Tea"),
+    # Questions (n = 4) are pooled with emotional hooks: both open by inviting a reaction
+    ctype    = recode(caption_type, "Question" = "Conversational hook", "Emotional hook" = "Conversational hook"),
+    ctype    = relevel(factor(ctype), ref = "Informational"),
+    star     = as.integer(str_detect(text, "★")),                      # v1 proxy, kept for comparison
+    emoji    = as.integer(str_detect(text, "[\\x{1F300}-\\x{1FAFF}\\x{2764}]")),
+    log_len  = log(nchar(text)),
+    prime    = as.integer(hour(ts) >= 18 & hour(ts) < 21),           # 18-21h Vietnam time
+    months   = as.numeric(difftime(ts, min(ts), units = "days")) / 30.4,
     log_views = log(views),
-    viral   = as.integer(views >= quantile(views, 0.9))
+    viral    = as.integer(views >= quantile(views, 0.9))
   )
 
+df %>% count(caption_type, sort = TRUE)
 df %>% count(theme, sort = TRUE)
-summary(df$views)
 ```
 
+**Caption types** were assigned from the caption text only, using these rules (first match wins):
+
+| Type | Rule |
+|---|---|
+| Question | Speaks to the audience directly: asks a question, asks them to guess or to suggest places |
+| Promotional | Promotes a brand product or deal, or opens with a call to action ("save this", "go now", "if you crave X, come here") |
+| Personal story | First-person narrative of an experience, two sentences or more |
+| Informational | Venue details (★ name / address / hours) or a neutral description of the place |
+| Emotional hook | A short emotional, sensory or humorous reaction with no question |
+
+*Limitation:* one coder (me), who also knows which posts did well. A second, blind coder would make the labels
+more reliable; agreement between coders (Cohen's kappa) is a planned check.
+
 **Why log(views)?** Views are extremely skewed (median about 2,900, max about 375,000). On the log scale a
-coefficient *b* means views are about `exp(b)` times higher, so effects read as percentages and a few viral
+coefficient *b* means views differ by `100 × (exp(b) − 1)` percent, so effects read as percentages and a few viral
 posts do not dominate the fit.
 
 ```{r dist, fig.height = 3}
-ggplot(df, aes(log_views)) + geom_histogram(bins = 25, fill = "#257de0") +
+ggplot(df, aes(log_views)) + geom_histogram(bins = 25, fill = "#6a4ce2") +
   labs(x = "log(views)", y = "Posts", title = "Views are roughly log-normal")
 ```
 
-## 3. The confound: caption style vs. page growth
+## 3. Helpers
 
-```{r confound}
+```{r helpers}
 # Robust (HC3) standard errors: safer with heteroskedastic, small-sample data
 rob <- function(m) coeftest(m, vcov = vcovHC(m, type = "HC3"))
-
-m0 <- lm(log_views ~ hook, data = df)
-m1 <- lm(log_views ~ hook + months, data = df)
-rob(m0)
-rob(m1)
+# Coefficients as % differences in views, with 95% CIs
+pct_table <- function(m) {
+  tidy(rob(m), conf.int = TRUE) %>%
+    filter(term != "(Intercept)") %>%
+    transmute(term,
+              effect_pct = 100 * (exp(estimate) - 1),
+              ci_low     = 100 * (exp(conf.low) - 1),
+              ci_high    = 100 * (exp(conf.high) - 1),
+              p.value) %>%
+    mutate(across(where(is.numeric), ~ round(.x, 3)))
+}
 ```
 
-```{r confound-plot, fig.height = 3.5}
-ggplot(df, aes(ts, log_views, colour = factor(hook, labels = c("Info card", "Short hook")))) +
-  geom_point(alpha = 0.7) + geom_smooth(method = "lm", se = FALSE) +
-  labs(x = NULL, y = "log(views)", colour = NULL,
-       title = "Short hooks became common as the page grew")
+## 4. v1 vs v2: the measurement changed the conclusion
+
+```{r v1-v2}
+v1_raw  <- lm(log_views ~ I(1 - star), data = df)            # v1: "no ★" = short hook
+v1_ctrl <- lm(log_views ~ I(1 - star) + months, data = df)
+v2_raw  <- lm(log_views ~ ctype, data = df)                   # v2: hand-coded writing style
+v2_ctrl <- lm(log_views ~ ctype + months, data = df)
+pct_table(v1_raw); pct_table(v1_ctrl)
+pct_table(v2_raw); pct_table(v2_ctrl)
 ```
 
-## 4. Full model
+With the v1 proxy, the "short hook" advantage nearly vanished once page age was added, so v1 concluded it was a
+timing effect. With hand-coded caption types, conversational hooks stay far ahead after adding page age, and page
+age itself becomes small and uncertain. The ★ proxy mixed emotional hooks with personal stories and promotions
+(none of which use ★), and those other types became more common at the same time as the page grew.
+
+```{r timing-plot, fig.height = 3.5}
+ggplot(df, aes(ts, log_views, colour = ctype)) +
+  geom_point(alpha = 0.75) +
+  labs(x = NULL, y = "log(views)", colour = "Caption type",
+       title = "Caption types over time")
+```
+
+## 5. Full model
 
 ```{r full}
-m2 <- lm(log_views ~ theme + hook + emoji + prime + months, data = df)
-rob(m2)
+m2 <- lm(log_views ~ theme + ctype + log_len + emoji + prime + months, data = df)
+coefs <- pct_table(m2)
+coefs
 summary(m2)$r.squared
 
-coefs <- tidy(rob(m2), conf.int = TRUE) %>%
-  filter(term != "(Intercept)") %>%
-  mutate(effect = exp(estimate) - 1)   # % change in views
+labels <- c("ctypeConversational hook" = "Conversational hook vs informational",
+            "ctypePromotional" = "Promotional vs informational",
+            "ctypePersonal story" = "Personal story vs informational",
+            "themeWestern Food" = "Western Food vs Matcha & Tea",
+            "themeAsian Food" = "Asian Food vs Matcha & Tea",
+            "themeCafé & Brunch" = "Café & Brunch vs Matcha & Tea",
+            "themeDessert & Bakery" = "Dessert & Bakery vs Matcha & Tea",
+            "themeOther" = "Other themes vs Matcha & Tea",
+            "emoji" = "Emoji in caption", "log_len" = "Caption length (log)",
+            "prime" = "Posted 18-21h", "months" = "Each month of page age")
 
-ggplot(coefs, aes(estimate, fct_reorder(term, estimate))) +
+coefs %>%
+  mutate(label = recode(term, !!!labels), clear = p.value < 0.05) %>%
+  ggplot(aes(effect_pct, fct_reorder(label, effect_pct))) +
   geom_vline(xintercept = 0, linetype = 2, colour = "grey60") +
-  geom_linerange(aes(xmin = conf.low, xmax = conf.high), colour = "#257de0", linewidth = 1) +
-  geom_point(size = 2.5, colour = "#257de0") +
-  labs(x = "Effect on log(views), 95% CI (robust SE)", y = NULL,
-       title = "What is still linked to views after controls?")
+  geom_linerange(aes(xmin = ci_low, xmax = ci_high), colour = "#6a4ce2", linewidth = 1) +
+  geom_point(aes(fill = clear), shape = 21, size = 3, colour = "#6a4ce2", stroke = 1.2) +
+  scale_fill_manual(values = c(`TRUE` = "#6a4ce2", `FALSE` = "white"), labels = c("p ≥ 0.05", "p < 0.05")) +
+  scale_x_continuous(labels = function(x) paste0(ifelse(x > 0, "+", ""), x, "%")) +
+  labs(x = "Adjusted difference in views (95% CI, robust SE)", y = NULL, fill = NULL,
+       title = "What is still associated with views after controls?",
+       subtitle = "Baselines: informational captions, Matcha & Tea")
 ```
 
-## 5. Viral posts (exploratory)
+## 6. Robustness checks
 
-Only 11 posts are viral, and **no** info-card post is. A normal logistic regression breaks down here
-("complete separation"): the estimate for `hook` runs off to infinity. Firth's penalized logistic regression
-handles this. With so few events, only two predictors are used.
+```{r robustness}
+key <- "ctypeConversational hook"
+checks <- list(
+  "Main model"                 = m2,
+  "Without question posts"     = update(m2, data = filter(df, caption_type != "Question")),
+  "Without the 11 viral posts" = update(m2, data = filter(df, viral == 0))
+)
+map_dfr(checks, ~ filter(pct_table(.x), term == key), .id = "check")
+
+# Median regression: less sensitive to extreme posts than OLS
+set.seed(1)
+med <- rq(log_views ~ theme + ctype + log_len + emoji + prime + months, tau = 0.5, data = df)
+summary(med, se = "boot", R = 500)$coefficients[key, ]
+```
+
+The hook association stays positive in every check. It is smaller, and only borderline, once the viral posts are
+removed: part of the gap comes from hooks producing the outliers, but typical hook posts also do better.
+
+## 7. Engagement quality
+
+```{r quality}
+df %>%
+  group_by(caption_type) %>%
+  summarise(n = n(),
+            median_views     = median(views),
+            replies_per_1k   = median(1000 * replies / views),
+            shares_per_1k    = median(1000 * shares / views),
+            engagement_rate  = median((likes + replies + reposts + quotes + shares) / views)) %>%
+  arrange(desc(median_views))
+```
+
+Reach and conversation do not come from the same captions: hooks lead on views and shares per view, while
+promotional and personal-story captions draw more replies per view. Part of the promotional reply rate comes from
+sponsored posts with comment-based campaigns.
+
+## 8. Viral posts (exploratory)
+
+Only 11 posts are viral, and **no** informational post is, so an ordinary logistic regression breaks down
+("complete separation"). Firth's penalized logistic regression handles this. With so few events, only two
+predictors are used.
 
 ```{r viral}
-v1 <- logistf(viral ~ hook + months, data = df)
+v1 <- logistf(viral ~ I(ctype == "Conversational hook") + months, data = df)
 summary(v1)
 ```
 
-## 6. Findings
+## 9. Why exposure time is not in the model
 
-*Results from the data pulled on 14 Dec 2026 (n = 105 posts). Re-check after each data refresh.*
+Every post's views were measured on the same day. For each post, *days online* = *measurement date* − *publish
+date*, and *page age at publishing* = *publish date* − *first post date*. The two always add up to the same
+constant, so they are perfectly collinear and no model can separate them with a single snapshot. Older posts have
+had longer to collect views, which would favour **older** posts. So if exposure time biases anything here, it
+biases *against* finding higher reach for newer posts.
 
-1. **The caption-style gap is mostly a timing effect.** On its own, `hook` is linked to about 2.3× more views
-   (m0). Once page age (`months`) is added, the hook effect drops to about zero (m1). Short hooks became common
-   as the page grew, and the growth explains most of the gap.
-2. **Page growth matters.** Each extra month of page age goes with roughly 11% more views per post, holding
-   content constant.
-3. **Emoji is the one content signal that survives the controls**: about 2.2× more views (p ≈ 0.01). Emoji
-   overlaps with the hook style, though, so treat it as "emotional, conversational tone" rather than the emoji
-   characters themselves.
-4. **Western Food is the strongest theme**: about 2.7× more views than Matcha & Tea, but only borderline
-   significant (p ≈ 0.06, n = 14). It is a direction worth testing, not a proven effect.
-5. **The 18–21h slot shows no effect after controls.** It looked best in the dashboard because most posts,
-   including recent ones, were published then.
-6. The model explains about 29% of the variance in log(views). Most of reach is unexplained,
-   which is expected when a few posts go viral for reasons a caption cannot capture.
-7. With only 11 viral posts, the Firth model cannot separate the hook effect from page growth: neither is individually significant (p ≈ 0.15), although together they predict virality (LR test p = 0.003). The data is too thin to say what makes a post go viral, only what raises typical reach.
+From December 2026 the pipeline stores a weekly snapshot of every post's metrics
+(`data/post_views_history.csv`). After a few months, new posts can be compared at the same age (for example views
+on day 7), and follower count at publishing can be added as a measure of audience size.
 
-## 7. Limitations and next step
+## 10. Findings
 
-- **Observational data:** I chose what to post and when, so a hidden factor (photo quality, trending topic)
-  can drive both content choice and reach.
-- **Small sample:** 105 posts and 11 viral posts give wide confidence intervals.
-- **Hook and emoji overlap**, so their separate effects are hard to separate.
-- **Next step:** a 6-week test that alternates tone (emotional vs. informational) and theme on a fixed
-  schedule. Randomizing the order removes the timing confound that this analysis can only adjust for.
+*Data pulled on 14 Dec 2026, n = 105 posts. Re-check after each data refresh; exact values are in the tables above.*
+
+1. **Conversational hooks** (an emotional line or a question) are associated with roughly **3× the views** of
+   informational captions (about +230%, 95% CI roughly +70% to +530%) after controlling for theme, emoji, caption
+   length, posting time and page age. The association holds in all robustness checks but weakens once the viral
+   posts are removed.
+2. **The v1 "timing effect" was a measurement artefact.** With the ★ proxy, page age seemed to explain the caption
+   gap. With hand-coded caption types, page age is small and uncertain (about +1% per month).
+3. **Caption length is not the lever.** Once caption type is known, longer or shorter captions show no clear
+   difference. It is the writing style, not the character count.
+4. **Western Food** is associated with about +170% views versus Matcha & Tea, but rests on 14 posts with a wide
+   interval (roughly +10% to +550%). A direction to test, not a settled result.
+5. **Emoji** use is associated with about +90% views (interval close to zero at the low end). It likely reflects
+   a broader conversational, expressive style rather than the effect of emoji characters themselves.
+6. **Posting time** shows no clear association once content is controlled for.
+7. **Reach is not the only goal:** promotional and personal-story captions draw more replies per view than hooks.
+8. The model explains about half of the variance in log(views) (R² ≈ 0.48). With 11 viral posts, the data cannot
+   say what makes a post go viral, only what is associated with higher typical reach.
+
+## 11. Limitations and next step
+
+- **Observational data:** I chose what to post and when, so a hidden factor (photo quality, trending topic) can
+  drive both content choice and reach.
+- **Single coder** for themes and caption types, who also knew the results. Blind double-coding is planned.
+- **Small sample:** 105 posts and 11 viral posts give wide confidence intervals; some themes have fewer than 15 posts.
+- **Exposure time** cannot be separated from page age with a single snapshot (section 9).
+- **Next step:** a 6-week test that alternates conversational and informational captions on comparable posts
+  (same theme, same time slot), compared at a fixed post age using the new weekly snapshots.
