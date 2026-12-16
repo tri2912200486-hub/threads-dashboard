@@ -1,12 +1,5 @@
 {
-  "recommendations_as_of": "14 Dec 2026",
-  "recommendations": [
-    "<b>Lean into savory food, especially Western dishes.</b> Western and Asian food produce 8 of 11 viral posts. In the regression, Western Food shows the largest theme effect (~2.7× Matcha &amp; Tea) but is only borderline significant, so scale it gradually and keep measuring.",
-    "<b>Write in an emotional, conversational tone.</b> Emoji use is the one content signal that survives controls for theme, timing and page growth (~2.2× views). The short-hook vs. info-card gap mostly disappears once page growth is controlled for, so caption length alone is not the lever.",
-    "<b>Don't optimise around posting time.</b> 18–21h looks best in raw medians, but the effect vanishes after controls. Keep one consistent slot for routine, and spend effort on content instead.",
-    "<b>Run a controlled 6-week test.</b> Alternate tone (emotional vs. informational) and theme on a fixed schedule to remove the timing confound that observational data can only adjust for.",
-    "<b>Restart a steady posting rhythm</b> (e.g. 2 posts per week). Reach depends on a few outliers and grows with page age, so consistent attempts are the most reliable driver."
-  ],
+  "recommendations_as_of": "16 Dec 2026",
   "category_context": {
     "Brand & Product": "Two sponsored posts drew far more replies than usual relative to their views, a pattern typical of comment-to-enter campaign mechanics. This is campaign-driven engagement, not organic interest, so it is excluded from content recommendations."
   },
@@ -23,16 +16,6 @@
     "18127573186568247": "Do the best matcha cafés always hide in alleys like this?",
     "18374435713226055": "Hey, this is seriously good, no joke"
   },
-  "hook_types": {
-    "17876538633396416": "Relatable question",
-    "18372961213092122": "Guessing game",
-    "17886319995561034": "Superlative claim",
-    "18098497900671234": "Everyday humor",
-    "18166833922428174": "Visual payoff",
-    "18138123340544248": "One-line reaction",
-    "18433444942178916": "Sensory reaction",
-    "18013342148910396": "Craving + local find"
-  },
   "why_viral": {
     "17876538633396416": "Asks a question everyone has wondered about, so people reply with their own hidden-alley spots. The post becomes a conversation, not a review.",
     "18372961213092122": "Turns the meal into a guessing game. Guessing a price is the easiest possible reply, so comments pile up early.",
@@ -42,5 +25,28 @@
     "18138123340544248": "A one-line reaction that leaves room for the photos. Low effort to read, high appetite appeal.",
     "18433444942178916": "A single sensory word and drooling emoji. Pure food appeal with nothing to skip.",
     "18013342148910396": "Pairs a craving with a useful local discovery (District 7), giving nearby followers a reason to save and share."
-  }
+  },
+  "revision_note": "<b>v2, Dec 2026:</b> v1 measured caption style with a formatting proxy (captions with ★ venue details vs. without) and concluded that the short-caption advantage was mostly a timing effect. After an external review, every caption was hand-classified by writing style instead. With the better measure the conclusion reversed: conversational hooks remain strongly associated with higher reach after all controls, and page age no longer explains the gap. The proxy, not the page's growth, was the problem.",
+  "tests": [
+    {
+      "finding": "Conversational hooks (emotional lines, questions) are associated with about 3× the views of informational captions, after controls.",
+      "interpretation": "Opening with a feeling or a question may invite people to stop and react, while venue details read like a listing.",
+      "action": "For 6 weeks, alternate hook vs. informational captions on comparable posts (same theme, same time slot) and compare median views at day 7."
+    },
+    {
+      "finding": "Western Food shows the largest theme association (about +170% vs. Matcha & Tea) but rests on 14 posts with a wide interval.",
+      "interpretation": "Savory, indulgent dishes may travel further than drinks, or a few standout posts may be carrying the result.",
+      "action": "Raise the share of savory dishes without dropping matcha, and track whether the theme's median holds as n grows."
+    },
+    {
+      "finding": "Promotional and personal-story captions draw more replies per view than hooks, even though hooks win reach.",
+      "interpretation": "Different captions serve different goals: hooks for awareness, stories and prompts for conversation.",
+      "action": "Set a goal for each post (reach or conversation) and judge it on the matching metric, not on views alone."
+    },
+    {
+      "finding": "Posting time and caption length show no clear association once content is controlled for.",
+      "interpretation": "Earlier 'best time' patterns mostly reflected what was posted at those times.",
+      "action": "Keep a consistent schedule for routine and put the effort into the opening line instead."
+    }
+  ]
 }
